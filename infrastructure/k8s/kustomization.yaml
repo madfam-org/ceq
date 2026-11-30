@@ -88,16 +88,16 @@ resources:
 # `apps/api/tests/test_k8s_manifests.py::test_rendered_manifests_*` pins the
 # rendered-output invariant so this cannot regress silently.
 images:
-- digest: sha256:2c4aec288a1ac76d78d837a7f0cc36e072602e8c14ced39b8ae2bd1964dc4dec
+- digest: sha256:8e4a7043ffda0e7a16130638799bdddbcc0c77370a233b0d1c8974e80ce99eb4
   name: ghcr.io/madfam-org/ceq-api
   newName: ghcr.io/madfam-org/ceq-api
-- digest: sha256:a5b9e508d67f329ab9a500f703bcd0c701d6b3ca553a83c99b56b3e03e9ef29c
+- digest: sha256:03dbbe0dd4a058ea2af4388181805f26a38b5104670fcc388dd53fd9a9de03d6
   name: ghcr.io/madfam-org/ceq-cpu-worker
   newName: ghcr.io/madfam-org/ceq-cpu-worker
-- digest: sha256:3b12b4c9c286000d8a203e99272dda107ff3f77bf5bcfbe8db616727ca0b0003
+- digest: sha256:a400fea83e13be0f63c01d5da1d02d89eafc5325604bd4cc73d552651b538847
   name: ghcr.io/madfam-org/ceq-studio
   newName: ghcr.io/madfam-org/ceq-studio
-- digest: sha256:b503868453ab6bfec5153734c6b5c4792e2e0f5343ebcbb4c436ec7a4170481d
+- digest: sha256:09fb99481375b40fcc0910fe1366460df8ce7bbfd764cac7995d53c4e4992e9e
   name: ghcr.io/madfam-org/ceq-worker
   newName: ghcr.io/madfam-org/ceq-worker
 
