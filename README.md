@@ -268,6 +268,10 @@ account to complete the acceptance checklist.
 
 ---
 
+## Model Context Protocol
+
+Browse public workflow template metadata with the [local CEQ MCP tool](scripts/mcp-server/README.md).
+
 ## Documentation
 
 | Document | Description |

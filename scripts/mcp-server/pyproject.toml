@@ -1,0 +1,9 @@
+[project]
+name = "ceq-public-mcp"
+version = "0.1.0"
+description = "Local MCP server for CEQ's public workflow template catalog"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.28,<1", "mcp>=2.3,<3", "pydantic>=2.11,<3"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
