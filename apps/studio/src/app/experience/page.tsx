@@ -1,4 +1,3 @@
-import { EcosystemBannerClient } from "@/components/EcosystemBannerClient";
 import { LiveDemoSection } from "@/components/landing/live-demo-section";
 import { WorkflowShowcaseSection } from "@/components/landing/workflow-showcase-section";
 import Link from "next/link";
@@ -21,7 +20,6 @@ export default function ExperiencePage() {
       </header>
       <LiveDemoSection />
       <WorkflowShowcaseSection />
-      <EcosystemBannerClient />
     </div>
   );
 }
