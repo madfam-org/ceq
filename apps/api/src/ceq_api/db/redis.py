@@ -62,7 +62,7 @@ def get_redis() -> redis.Redis:
     return _redis
 
 
-async def enqueue_job(job_data: dict[str, Any]) -> None:
+async def enqueue_job(job_data: dict[str, Any], client: Any | None = None) -> None:
     """
     Add a job to the pending list of its kind.
 
@@ -72,16 +72,20 @@ async def enqueue_job(job_data: dict[str, Any]) -> None:
     kind goes to its own list so only a worker that declared that capability
     can claim it. An unknown kind raises ``ValueError`` rather than being
     queued where nothing would ever run it.
+
+    ``client`` is the Redis client to write to; omitted, the shared one. A
+    route that receives its client as a dependency passes it here.
     """
     import json
 
     from ceq_api.job_kinds import DEFAULT_JOB_KIND, pending_key_for_kind
 
-    if _redis is None:
+    target = client if client is not None else _redis
+    if target is None:
         raise RuntimeError("Redis not initialized")
 
     pending_key = pending_key_for_kind(job_data.get("kind") or DEFAULT_JOB_KIND)
-    await _redis.lpush(pending_key, json.dumps(job_data))
+    await target.lpush(pending_key, json.dumps(job_data))
 
 
 async def publish_job_update(job_id: str, update: dict[str, Any]) -> None:

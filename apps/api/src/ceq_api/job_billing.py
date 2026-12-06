@@ -26,6 +26,8 @@ def gpu_job_credit_cost(settings: Any, category: str | None) -> int:
         return int(settings.gpu_job_credit_cost_3d)
     if normalized in {"social", "image"}:
         return int(settings.gpu_job_credit_cost_image)
+    if normalized == "vectorize":
+        return int(settings.gpu_job_credit_cost_vectorize)
     return int(settings.gpu_job_credit_cost_default)
 
 

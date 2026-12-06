@@ -158,10 +158,41 @@ class TestMigration:
     def _migration(self):
         return importlib.import_module("ceq_api.alembic.versions.20261118_add_job_kind")
 
+    def _latest_kind_migration(self):
+        return importlib.import_module(
+            "ceq_api.alembic.versions.20261206_add_vectorize_kind"
+        )
+
     def test_frozen_kind_list_matches_the_code_today(self):
-        """The migration freezes its own list; this fails when a kind is added
-        to the code without a new migration that widens ``ck_jobs_kind``."""
-        assert tuple(self._migration().JOB_KINDS) == job_kinds.JOB_KINDS
+        """Each kind migration freezes its own list; this fails when a kind is
+        added to the code without a new migration that widens ``ck_jobs_kind``."""
+        assert tuple(self._latest_kind_migration().JOB_KINDS) == job_kinds.JOB_KINDS
+
+    def test_each_widening_keeps_the_kinds_before_it(self):
+        latest = self._latest_kind_migration()
+        assert tuple(latest.PREVIOUS_JOB_KINDS) == tuple(self._migration().JOB_KINDS)
+        assert latest.JOB_KINDS[: len(latest.PREVIOUS_JOB_KINDS)] == latest.PREVIOUS_JOB_KINDS
+
+    def test_vectorize_widening_replaces_only_the_kind_check(self, monkeypatch):
+        latest = self._latest_kind_migration()
+        fake = FakeOp()
+        monkeypatch.setattr(latest, "op", fake)
+
+        latest.upgrade()
+        assert [name for name, _, _ in fake.calls] == [
+            "execute",
+            "drop_constraint",
+            "create_check_constraint",
+        ]
+        assert "lock_timeout" in fake.calls[0][1][0]
+        assert fake.calls[1][1][0] == "ck_jobs_kind"
+        assert "'vectorize'" in fake.calls[2][1][2]
+
+        fake.calls.clear()
+        latest.downgrade()
+        assert "'vectorize'" not in fake.calls[2][1][2]
+        for kind in latest.PREVIOUS_JOB_KINDS:
+            assert f"'{kind}'" in fake.calls[2][1][2]
 
     def test_upgrade_is_safe_for_rows_and_writers_that_predate_kinds(self, monkeypatch):
         migration = self._migration()
@@ -181,7 +212,9 @@ class TestMigration:
         checks = [args for name, args, _ in fake.calls if name == "create_check_constraint"]
         assert {c[0] for c in checks} == {"ck_jobs_kind", "ck_jobs_comfy_has_workflow"}
         kind_check = next(c[2] for c in checks if c[0] == "ck_jobs_kind")
-        for kind in job_kinds.JOB_KINDS:
+        # Its own frozen list, not today's: later kinds arrive by migrations
+        # that widen the constraint (20261206_add_vectorize_kind onward).
+        for kind in migration.JOB_KINDS:
             assert f"'{kind}'" in kind_check
 
     def test_downgrade_undoes_the_upgrade_in_reverse(self, monkeypatch):

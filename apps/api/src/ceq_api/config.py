@@ -185,6 +185,35 @@ class Settings(BaseSettings):
     gpu_job_credit_cost_video: int = 75
     gpu_job_credit_cost_3d: int = 50
     gpu_job_credit_cost_default: int = 25
+    # Same flag as GPU jobs (`gpu_job_credit_debits_enabled`): a vectorize job
+    # is debited when accepted and refunded once if it fails or is cancelled.
+    # The price is the owner's to set; this default only mirrors an image job.
+    gpu_job_credit_cost_vectorize: int = 25
+
+    # Vectorize (Unlimited-SVG, image -> SVG). Off until a worker that leases
+    # the `vectorize` kind is running: with no such worker a job would wait on
+    # its list forever, so the route answers 503 instead of accepting it.
+    vectorize_enabled: bool = False
+    # The model every worker must be running. A job carries this revision and a
+    # worker whose own pin differs refuses it, so a reused result always names
+    # the weights that produced it. Change it together with the worker's pin.
+    vectorize_model_id: str = "baidu/Unlimited-SVG"
+    vectorize_model_revision: str = "b639846504cd82058351bd2db65da17c4a848b6c"
+    vectorize_max_upload_mb: int = Field(default=20, ge=1, le=100)
+    # Longest side and total pixels an uploaded image may have. The worker pads
+    # every image to 2048 x 2048, so more pixels add nothing but decode time.
+    vectorize_max_side_px: int = Field(default=8192, ge=64, le=16384)
+    vectorize_max_pixels: int = Field(default=40_000_000, ge=4096)
+    vectorize_min_side_px: int = Field(default=16, ge=1)
+    # Tokens a job may ask the model to write. A complex image needs over
+    # 10,000; on a CPU each one costs real time, so the default is lower than
+    # the ceiling and a caller raises it per job.
+    vectorize_default_max_new_tokens: int = Field(default=12000, ge=256, le=30000)
+    vectorize_max_new_tokens: int = Field(default=30000, ge=256, le=30000)
+    # How long an identical request (same image bytes, same settings, same
+    # caller, temperature 0) is answered with the earlier job instead of a new
+    # run. Greedy decoding gives the same SVG, so a re-run is pure cost.
+    vectorize_reuse_ttl_seconds: int = Field(default=30 * 24 * 3600, ge=0)
 
     # Rate Limiting
     rate_limit_enabled: bool = True
