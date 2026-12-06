@@ -19,6 +19,12 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# The runtime user (uid 1001), its cache and scratch directories. Created before
+# PATH is narrowed below, which leaves out /usr/sbin.
+RUN useradd --uid 1001 --home-dir /home/ceq --create-home --shell /usr/sbin/nologin ceq \
+    && mkdir -p /var/cache/ceq-vectorize /tmp/ceq-vectorize \
+    && chown -R 1001:1001 /var/cache/ceq-vectorize /tmp/ceq-vectorize
+
 # Every package and its hash are in requirements-vectorize.txt; nothing floats.
 COPY requirements-vectorize.txt /opt/ceq-worker/requirements-vectorize.txt
 RUN python -m venv /opt/venv \
@@ -39,9 +45,6 @@ ENV PYTHONPATH=/opt/ceq-worker/src \
     VECTORIZE_CACHE_DIR=/var/cache/ceq-vectorize \
     VECTORIZE_WORK_DIR=/tmp/ceq-vectorize
 
-RUN useradd --uid 1001 --home-dir /home/ceq --create-home --shell /usr/sbin/nologin ceq \
-    && mkdir -p /var/cache/ceq-vectorize /tmp/ceq-vectorize \
-    && chown -R 1001:1001 /var/cache/ceq-vectorize /tmp/ceq-vectorize
 USER 1001
 # A root-owned working directory: nothing written at run time can be imported.
 WORKDIR /opt/ceq-worker
