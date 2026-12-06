@@ -178,6 +178,41 @@ class Settings(BaseSettings):
     # Largest single file the worker moves, in or out. 2 GiB.
     max_artifact_bytes: int = Field(default=2 * 1024**3, ge=1)
 
+    # Vectorize worker (`ceq_worker.vectorize`): Unlimited-SVG, image -> SVG.
+    # CPU first; a GPU is used when one is present and allowed. Lease mode only,
+    # and like the CPU worker it holds no storage or Redis credentials.
+    #
+    # The model is pinned to one commit of its Hugging Face repository. The API
+    # stamps the same revision on every job (VECTORIZE_MODEL_REVISION there) and
+    # a worker refuses a job whose revision is not its own. Raise both together.
+    vectorize_model_id: str = Field(default="baidu/Unlimited-SVG")
+    vectorize_model_revision: str = Field(
+        default="b639846504cd82058351bd2db65da17c4a848b6c",
+        pattern=r"^[0-9a-f]{40}$",
+    )
+    # Hugging Face cache: the 6.7 GB of weights are downloaded here once.
+    vectorize_cache_dir: str = Field(default="/var/cache/ceq-vectorize")
+    vectorize_work_dir: str = Field(default="/tmp/ceq-vectorize")
+    # "auto" uses CUDA when torch sees a GPU, else the CPU.
+    vectorize_device: Literal["auto", "cpu", "cuda"] = Field(default="auto")
+    # "auto" is bfloat16 on a GPU and float32 on a CPU: the cluster's CPUs
+    # (Ryzen 5 3600, i5-13500) have no native bfloat16, where it is slower,
+    # not faster. Set bfloat16 on a CPU with AVX512-BF16 or AMX.
+    vectorize_dtype: Literal["auto", "float32", "bfloat16"] = Field(default="auto")
+    # Threads torch may use. 0 leaves torch's default (every core it sees); in
+    # a pod, set it to the CPU limit so the worker does not oversubscribe.
+    vectorize_threads: int = Field(default=0, ge=0, le=256)
+    # Wall-clock limit for one job's generation. The lease is heartbeated
+    # throughout, so a long CPU run keeps its job; this only bounds it.
+    vectorize_job_timeout_seconds: int = Field(default=3600, ge=60, le=6 * 3600)
+    # Before leasing anything, draw a small synthetic image and require a valid
+    # SVG back. Proves the weights, the patch and the CPU path on this machine,
+    # and logs its speed, before any caller's job depends on them.
+    vectorize_self_test: bool = Field(default=True)
+    vectorize_self_test_max_new_tokens: int = Field(default=2048, ge=256, le=30000)
+    # Largest SVG accepted from the model, after sanitizing.
+    vectorize_max_svg_bytes: int = Field(default=8 * 1024 * 1024, ge=1024)
+
     @property
     def external_worker_redis_url(self) -> str:
         """Redis URL injected into external GPU workers (Vast.ai, etc.)."""

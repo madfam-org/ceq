@@ -116,7 +116,7 @@ jobs:
         run: |
           pip install ruff pytest pytest-asyncio pytest-cov httpx \
                       redis pydantic pydantic-settings aiofiles \
-                      boto3 prometheus-client websockets pillow
+                      boto3 prometheus-client websockets pillow defusedxml
           pip install -e . --no-deps
 
       - name: Ruff (lint)
@@ -152,6 +152,30 @@ jobs:
           push: false
           cache-from: type=gha,scope=cpu-worker
           cache-to: type=gha,mode=max,scope=cpu-worker
+
+  # Same for the vectorize worker (Unlimited-SVG on CPU). The build installs
+  # the hashed lock and imports the worker, torch and the model's libraries as
+  # the runtime user. The model's weights are not part of the image.
+  vectorize-worker-image:
+    name: Vectorize worker · image build
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build (no push)
+        uses: docker/build-push-action@v5
+        with:
+          context: ./apps/workers
+          file: ./apps/workers/Dockerfile.vectorize
+          push: false
+          cache-from: type=gha,scope=vectorize-worker
+          cache-to: type=gha,mode=max,scope=vectorize-worker
 
   studio:
     name: Studio · lint + typecheck + vitest
