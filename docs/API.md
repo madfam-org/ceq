@@ -116,6 +116,43 @@ Response:
 
 ---
 
+## Vectorize
+
+Redraws one image as an editable SVG (Unlimited-SVG). Asynchronous: the answer
+is a job to poll. **Switched off by default** (`503` until
+`VECTORIZE_ENABLED=true`). Full contract, limits and errors:
+[`VECTORIZE.md`](./VECTORIZE.md).
+
+| Method | Endpoint | Output |
+|--------|----------|--------|
+| `GET` | `/v1/vectorize/info` | Whether it is on, the pinned model revision, limits |
+| `POST` | `/v1/vectorize` | `202` with a queued job, or `200` with an identical earlier job (`reused: true`) |
+
+Request (multipart):
+```bash
+curl -X POST https://api.ceq.lol/v1/vectorize \
+  -H "Authorization: Bearer $TOKEN" \
+  -F file=@logo.png -F temperature=0
+```
+
+Response:
+```json
+{
+  "job_id": "<uuid>",
+  "status": "queued",
+  "reused": false,
+  "poll_url": "/v1/jobs/<uuid>",
+  "model_id": "baidu/Unlimited-SVG",
+  "model_revision": "b639846504cd82058351bd2db65da17c4a848b6c",
+  "source_sha256": "<sha256>",
+  "message": "..."
+}
+```
+
+The completed job has one output: `vectorized.svg`, `image/svg+xml`.
+
+---
+
 ## Workflows
 
 ### List Workflows

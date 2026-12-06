@@ -137,6 +137,26 @@ with this lease client added. CI builds it on every pull request; the deploy pip
 `ghcr.io/madfam-org/ceq-cpu-worker` without gating the other images on it. Not built yet: the
 Deployment.
 
+## Vectorize Worker
+
+`python -m ceq_worker.vectorize` leases `vectorize` jobs and redraws each image as an SVG with
+Unlimited-SVG, pinned to one revision. CPU first (float32 on the cluster's AVX2 CPUs); the same code
+uses a GPU when one is present. Lease mode only, one job at a time, no storage keys and no Redis.
+
+- `vectorize_engine.py` is the only module that imports torch. It loads the model's own code
+  (`trust_remote_code`) only after checking `modeling_unlimitedsvg.py` against a pinned SHA-256, and
+  rewrites its one `.cuda()` line in `forward` so it runs on a CPU.
+- `svg.py` sanitizes every SVG before upload: `defusedxml`, allow-listed elements and attributes,
+  in-document links only.
+- Before leasing, the worker vectorizes a built-in drawing and requires a valid SVG back.
+  `python -m ceq_worker.vectorize bench IMAGE` prints the timings for one image as JSON.
+- The image is `apps/workers/Dockerfile.vectorize`: Python 3.12 pinned by digest, CPU-only torch,
+  every package hashed in `requirements-vectorize.txt`. The 6.7 GB of weights are downloaded into
+  `VECTORIZE_CACHE_DIR` on first start, not baked in. CI builds the image on pull requests; nothing
+  publishes or deploys it yet.
+
+Settings, sizing and the steps to switch it on: [`docs/VECTORIZE.md`](../../docs/VECTORIZE.md).
+
 ## GPU Provider Abstraction
 
 The worker supports multiple GPU providers via a common interface:
