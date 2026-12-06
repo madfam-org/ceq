@@ -13,18 +13,12 @@
  * The route-level split fixes that without needing `Vary: Host` (which
  * downstream CDNs/proxies handle inconsistently).
  *
- * The ecosystem banner is mounted here, on the page, and not in the root
- * layout: it never renders inside the app. See
- * `__tests__/components/ecosystem-banner-surfaces.test.ts`.
+ * No ecosystem banner here: it never renders inside the app, and since owner
+ * ruling CS-3 (2026-12-06) not on landing pages either, until a single-offer
+ * placement is ruled. See `__tests__/components/ecosystem-banner-surfaces.test.ts`.
  */
-import { EcosystemBannerClient } from "@/components/EcosystemBannerClient";
 import { MarketingLanding } from "@/components/landing/marketing-landing";
 
 export default function LandingPage() {
-  return (
-    <>
-      <MarketingLanding />
-      <EcosystemBannerClient />
-    </>
-  );
+  return <MarketingLanding />;
 }

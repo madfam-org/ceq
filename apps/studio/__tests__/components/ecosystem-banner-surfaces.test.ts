@@ -3,6 +3,10 @@
  * renders inside the app (signed-in studio screens, the sign-in page); only on
  * landing pages.
  *
+ * Since owner ruling CS-3 (2026-12-06, RFC 0079) no page mounts it at all: the
+ * full ticker came off the landing pages too, until a single-offer placement
+ * is ruled. The pinned list below is therefore empty.
+ *
  * In this app `/` is the marketing landing on one host and the signed-in studio
  * on the other, so the rule is held structurally: the banner is mounted by the
  * landing page files themselves and by nothing else.
@@ -42,9 +46,9 @@ function routeOf(pageFile: string): string {
   return `/${segments.join('/')}`
 }
 
-// The only pages that may mount the banner. Changing this list is a product
-// decision (which landing pages carry an ecosystem offer), not a refactor.
-const PINNED_BANNER_PAGES = ['app/experience/page.tsx', 'app/landing/page.tsx']
+// The only pages that may mount the banner: none since CS-3. Changing this list
+// is a product decision (an owner-ruled single-offer placement), not a refactor.
+const PINNED_BANNER_PAGES: readonly string[] = []
 
 // Segments that mark an app surface. None may ever mount the banner.
 const APP_SURFACE =
@@ -60,7 +64,7 @@ describe('ecosystem banner surfaces', () => {
     }
   })
 
-  it('is mounted by the pinned landing pages and by no other file', () => {
+  it('is mounted by the pinned pages (none since CS-3) and by no other file', () => {
     const mounting = sources()
       .filter((file) => rel(file) !== 'components/EcosystemBannerClient.tsx')
       .filter((file) => /\bEcosystemBannerClient\b/.test(read(file)))
