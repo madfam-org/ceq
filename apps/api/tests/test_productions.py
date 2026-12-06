@@ -752,4 +752,9 @@ class TestMigration:
 
         config = Config()
         config.set_main_option("script_location", "ceq_api:alembic")
-        assert ScriptDirectory.from_config(config).get_heads() == ["20261119_productions"]
+        script = ScriptDirectory.from_config(config)
+        # One head, with this migration on its line. Later migrations (the
+        # vectorize kind, 20261206) build on it; none branches off beside it.
+        [head] = script.get_heads()
+        history = {revision.revision for revision in script.iterate_revisions(head, "base")}
+        assert "20261119_productions" in history

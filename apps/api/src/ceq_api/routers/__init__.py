@@ -13,6 +13,7 @@ from ceq_api.routers import (
     render,
     synthesis,
     templates,
+    vectorize,
     worker,
     workflows,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "render",
     "synthesis",
     "templates",
+    "vectorize",
     "worker",
     "workflows",
 ]

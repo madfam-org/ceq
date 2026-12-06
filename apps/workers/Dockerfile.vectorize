@@ -1,0 +1,56 @@
+# CEQ vectorize worker: Unlimited-SVG (Baidu, MIT), image -> SVG, on CPU.
+#
+# Runs `python -m ceq_worker.vectorize`, which leases `vectorize` jobs over
+# HTTPS. CPU first: torch is the CPU-only build and the image carries no CUDA
+# libraries. The same code runs on a GPU from an image built with CUDA torch;
+# this one is for the cluster's CPU nodes.
+#
+# The model's weights (6.7 GB) are NOT in the image. The worker downloads the
+# pinned revision into VECTORIZE_CACHE_DIR on first start and checks the
+# model's code against a pinned SHA-256 before loading it. Mount a volume there
+# so a restart does not download them again.
+#
+# Holds one credential (the worker token); no storage keys, no Redis.
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+FROM ${PYTHON_IMAGE}
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# The runtime user (uid 1001), its cache and scratch directories. Created before
+# PATH is narrowed below, which leaves out /usr/sbin.
+RUN useradd --uid 1001 --home-dir /home/ceq --create-home --shell /usr/sbin/nologin ceq \
+    && mkdir -p /var/cache/ceq-vectorize /tmp/ceq-vectorize \
+    && chown -R 1001:1001 /var/cache/ceq-vectorize /tmp/ceq-vectorize
+
+# Every package and its hash are in requirements-vectorize.txt; nothing floats.
+COPY requirements-vectorize.txt /opt/ceq-worker/requirements-vectorize.txt
+RUN python -m venv /opt/venv \
+    && /opt/venv/bin/pip install --require-hashes --no-deps \
+        --index-url https://pypi.org/simple \
+        --extra-index-url https://download.pytorch.org/whl/cpu \
+        -r /opt/ceq-worker/requirements-vectorize.txt \
+    && /opt/venv/bin/pip check
+
+COPY src /opt/ceq-worker/src
+# PYTHONSAFEPATH keeps the working directory off the import path.
+# HF_HUB_DISABLE_TELEMETRY: the hub client reports nothing about this host.
+ENV PYTHONPATH=/opt/ceq-worker/src \
+    PYTHONSAFEPATH=1 \
+    PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin \
+    HF_HOME=/var/cache/ceq-vectorize \
+    HF_HUB_DISABLE_TELEMETRY=1 \
+    VECTORIZE_CACHE_DIR=/var/cache/ceq-vectorize \
+    VECTORIZE_WORK_DIR=/tmp/ceq-vectorize
+
+USER 1001
+# A root-owned working directory: nothing written at run time can be imported.
+WORKDIR /opt/ceq-worker
+
+# Fails the build unless the worker, the CPU torch build and the model's
+# libraries import as the runtime user.
+RUN python -c "import ceq_worker.vectorize, ceq_worker.vectorize_engine, torch, torchvision, transformers, einops, addict, easydict; assert torch.version.cuda is None, 'not the CPU-only torch'; print('torch', torch.__version__, 'transformers', transformers.__version__)"
+
+CMD ["python", "-m", "ceq_worker.vectorize"]

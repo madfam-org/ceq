@@ -291,9 +291,10 @@ allocated to run it. See `docs/TEMPLATES.md` and `docs/GPU_COMPUTE_STRATEGY.md`.
 
 Job kinds and capability leases (RFC 0061):
 
-- Every job has a `kind`: `comfy` (a ComfyUI graph, the default and the only
-  kind any route creates today), `capture.journey`, `capture.stage`,
-  `capture.page`, `edit`, `export`. The set is closed; see
+- Every job has a `kind`: `comfy` (a ComfyUI graph, the default),
+  `capture.journey`, `capture.stage`, `capture.page`, `edit`, `export`
+  (created by productions, below) and `vectorize` (created by
+  `POST /v1/vectorize`, below). The set is closed; see
   `src/ceq_api/job_kinds.py`. Only `comfy` jobs have a `workflow_id`.
 - `comfy` jobs wait on Redis `ceq:jobs:pending`, as before. Every other kind
   waits on `ceq:jobs:pending:<kind>`.
@@ -356,6 +357,24 @@ Productions (RFC 0061 Q7):
   any kind it declares; capabilities are not yet bound to clients. The routes
   have no rate limit beyond the per-client cap, which concurrent submits can
   exceed by a few.
+
+Vectorize (image → SVG, Unlimited-SVG; full contract in
+[`docs/VECTORIZE.md`](../../docs/VECTORIZE.md)):
+
+- `POST /v1/vectorize` takes one PNG, JPEG or WebP upload (`file`) and the
+  form fields `temperature` (0–1, default 0) and `max_new_tokens`. It stores
+  the image once at `inputs/vectorize/<sha256>.<ext>` and queues a `vectorize`
+  job (`202`); poll `GET /v1/jobs/{id}`. The output is one sanitized
+  `image/svg+xml` file. `GET /v1/vectorize/info` reports whether it is on and
+  its limits.
+- **Off by default** (`VECTORIZE_ENABLED=false`, the route answers `503`):
+  switch it on only once a worker leases the `vectorize` kind.
+- An identical request from the same caller at temperature 0 returns the
+  earlier job (`200`, `reused: true`) instead of a new run.
+- The image is checked from its header (format, frames, sides, pixel count)
+  before any pixel is decoded. `vectorize` is never a production step.
+- `POST /v1/worker/jobs/{id}/download-url` signs, for a `vectorize` job, only
+  that job's own `source_uri` under `inputs/vectorize/`.
 
 
 Worker completion callback notes:

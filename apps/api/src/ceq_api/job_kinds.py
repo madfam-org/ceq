@@ -33,6 +33,10 @@ class JobKind(StrEnum):
     CAPTURE_PAGE = "capture.page"
     EDIT = "edit"
     EXPORT = "export"
+    # One raster image redrawn as an SVG by a pinned vision-language model
+    # (Unlimited-SVG). Runs on CPU workers in the cluster first; the same worker
+    # uses a GPU when one is present. See ``ceq_api.vectorize``.
+    VECTORIZE = "vectorize"
 
 
 DEFAULT_JOB_KIND = JobKind.COMFY.value

@@ -45,7 +45,7 @@ from ceq_api.auth.janua import JanuaUser, get_worker_principal
 from ceq_api.config import get_settings
 from ceq_api.db.redis import get_redis
 from ceq_api.db.session import get_db
-from ceq_api.job_kinds import DEFAULT_JOB_KIND, JOB_KINDS
+from ceq_api.job_kinds import DEFAULT_JOB_KIND, JOB_KINDS, JobKind
 from ceq_api.models.job import Job
 from ceq_api.models.job import JobStatus as JobStatusEnum
 from ceq_api.models.output import Output
@@ -55,6 +55,7 @@ from ceq_api.routers.jobs import (
     persist_job_completion,
 )
 from ceq_api.storage import get_storage
+from ceq_api.vectorize import is_input_uri as is_vectorize_input_uri
 from ceq_api.worker_lease import LeaseOutcome
 
 logger = logging.getLogger(__name__)
@@ -639,12 +640,14 @@ async def create_input_download_url(
     db: Annotated[AsyncSession, Depends(get_db)],
     principal: Annotated[JanuaUser, Depends(get_worker_principal)],
 ) -> DownloadUrlResponse:
-    """Mint a presigned GET for one input of a leased production job.
+    """Mint a presigned GET for one input of a leased job.
 
     The counterpart of ``upload-url``, for workers that carry no storage
-    credentials. A worker may read exactly what its job was handed: an output
-    of a step this job depends on, in the same production, stored under that
-    step's own job prefix. Anything else is a 404, whether or not it exists.
+    credentials. A worker may read exactly what its job was handed: for a
+    production job, an output of a step this job depends on, in the same
+    production, stored under that step's own job prefix; for a ``vectorize``
+    job, the one upload its parameters name. Anything else is a 404, whether
+    or not it exists.
     """
     redis = get_redis()
     await _require_lease(redis, job_id, data.worker_id)
@@ -654,6 +657,17 @@ async def create_input_download_url(
         status_code=status.HTTP_404_NOT_FOUND,
         detail="That is not an input of this job.",
     )
+    if job is not None and job.kind == JobKind.VECTORIZE.value:
+        # A vectorize job reads exactly one object: the upload the API stored
+        # for it under the vectorize input prefix and named in its parameters.
+        source = (job.input_params or {}).get("source_uri")
+        if (
+            not isinstance(source, str)
+            or source != data.storage_uri
+            or not is_vectorize_input_uri(source, settings.r2_bucket)
+        ):
+            raise not_found
+        return await _grant_input_read(job_id, data.worker_id, principal, source, job_id)
     if job is None or job.production_id is None or not job.depends_on:
         raise not_found
 
@@ -684,6 +698,17 @@ async def create_input_download_url(
     if row is None:
         raise not_found
 
+    return await _grant_input_read(job_id, data.worker_id, principal, row.storage_uri, row.job_id)
+
+
+async def _grant_input_read(
+    job_id: UUID,
+    worker_id: str,
+    principal: JanuaUser,
+    storage_uri: str,
+    source_job_id: UUID,
+) -> DownloadUrlResponse:
+    """Mint the short presigned GET once the caller has proven the read is allowed."""
     storage = await get_storage()
     if not getattr(storage, "is_configured", False):
         raise HTTPException(
@@ -693,12 +718,12 @@ async def create_input_download_url(
     # Short-lived: long enough to start the download, not a standing grant
     # that outlives the lease by an hour.
     expires_in = min(settings.presigned_url_expiry_seconds, INPUT_URL_EXPIRY_SECONDS)
-    url = await storage.generate_download_url(row.storage_uri, expires_in=expires_in)
+    url = await storage.generate_download_url(storage_uri, expires_in=expires_in)
     logger.info(
         "Job %s: worker %s (client=%s) granted read of an input from job %s",
         job_id,
-        data.worker_id,
+        worker_id,
         principal.client_id,
-        row.job_id,
+        source_job_id,
     )
     return DownloadUrlResponse(download_url=url, expires_in_seconds=expires_in)

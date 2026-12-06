@@ -39,9 +39,11 @@ from ceq_api.models.production import Production
 logger = logging.getLogger(__name__)
 
 # Kinds a production may contain. `comfy` is excluded: a ComfyUI job needs a
-# workflow and a credit debit, and has its own submit routes.
+# workflow and a credit debit, and has its own submit routes. `vectorize` is
+# excluded for the same reason: its input is an image the caller uploads
+# through `/v1/vectorize`, checked and stored by the API, not a step output.
 PRODUCTION_KINDS: frozenset[str] = frozenset(
-    kind.value for kind in JobKind if kind is not JobKind.COMFY
+    kind.value for kind in JobKind if kind not in (JobKind.COMFY, JobKind.VECTORIZE)
 )
 # Kinds that make a worker open a web page.
 CAPTURE_KINDS: frozenset[str] = frozenset(

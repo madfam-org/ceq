@@ -56,6 +56,7 @@ from ceq_api.routers import (  # noqa: E402
     render,
     synthesis,
     templates,
+    vectorize,
     worker,
     workflows,
 )
@@ -228,6 +229,8 @@ app.include_router(worker.router, prefix="/v1/worker", tags=["worker"])
 # Named service clients submit productions (graphs of CPU jobs) here, with the
 # dedicated `ceq:produce` scope. RFC 0061 Q7.
 app.include_router(productions.router, prefix="/v1/productions", tags=["productions"])
+# Image -> SVG (Unlimited-SVG) as a `vectorize` job; off until a worker runs.
+app.include_router(vectorize.router, prefix="/v1/vectorize", tags=["vectorize"])
 
 
 @app.get("/")
