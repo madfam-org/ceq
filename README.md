@@ -33,6 +33,7 @@ CEQ is MADFAM's internal content generation platform. It enables:
 - **Video Clones**: AI-generated spokesperson content
 - **3D Renders**: Product visualization and creative assets
 - **Brand Consistency**: MADFAM aesthetic across all outputs
+- **Image → editable SVG (`/v1/vectorize`)**: Unlimited-SVG on CEQ's own CPU workers; deployed and switched off — see [`docs/VECTORIZE.md`](./docs/VECTORIZE.md).
 - **Generic asset rendering (`/v1/render/*`)**: Deterministic, content-addressed cards / thumbnails for any MADFAM service that needs a stable URL — see [`@ceq/sdk`](./packages/sdk/README.md) and [API docs](./apps/api/README.md#render-generative-assets).
 
 ```
@@ -236,6 +237,7 @@ See [docs/PRODUCTION_DEPLOYMENT.md](./docs/PRODUCTION_DEPLOYMENT.md) for detaile
 | Cloudflare R2 Bucket | Live (`ceq-assets`; render cache under `render/{template}/{hash}.{ext}`) |
 | Cloudflare Tunnel Routes | Configured |
 | `/v1/render/*` pipeline | Shipped — card renderer + R2 cache + `@ceq/sdk` |
+| `/v1/vectorize` (image → editable SVG) | Deployed 2026-12-06, switched off until its CPU worker runs — [`docs/VECTORIZE.md`](./docs/VECTORIZE.md) |
 | Studio auth gate | Deployed; public no-cookie app gate verified |
 | Runtime secret state | K8s Secret exists and fallback GitHub sync is refreshed; ExternalSecret remains degraded until Vault `secret/ceq.JANUA_CLIENT_SECRET` is populated |
 | Infrastructure | Live on Enclii k3s |

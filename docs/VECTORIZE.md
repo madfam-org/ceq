@@ -6,9 +6,12 @@ not a traced bitmap. The model is Baidu's
 [Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) (MIT, code and weights),
 run on CEQ's own workers.
 
-**Status:** built, tested without the model, and **switched off**
-(`VECTORIZE_ENABLED=false`). It has not yet run on the cluster: the worker's
-Deployment, its credentials and the capacity it uses are the next change (see
+**Status:** deployed 2026-12-06 (ceq#114) and **switched off**
+(`VECTORIZE_ENABLED=false`). The route is live: `api.ceq.lol/v1/vectorize`
+answers 401 without a token, and a signed-in request gets 503 until the switch
+is on. The `vectorize` kind is in the database's constraint. No worker runs yet,
+so the model has not run on the cluster. The worker's Deployment, its
+credentials and the capacity it uses are the next change (see
 [Turning it on](#turning-it-on)). No speed or quality figure below is a
 measurement until that first run reports one.
 

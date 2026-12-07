@@ -91,6 +91,7 @@ Regenerate or repair these files with
 | app.ceq.lol (studio) | Live + auth-gated | No-cookie gate verified; Janua registered; token route accepts client secret; browser proof pending |
 | api.ceq.lol (api) | Live | 2 pods Running |
 | `/v1/render/*` pipeline | Shipped | Card renderer + R2 cache + @ceq/sdk (62fcfe9) |
+| `/v1/vectorize` (image → SVG, Unlimited-SVG) | Deployed 2026-12-06, switched off | ceq#114; no worker yet; see [`docs/VECTORIZE.md`](./docs/VECTORIZE.md) |
 | Janua OAuth Client | Registered 2026-05-23 | Studio token route accepted client secret on 2026-06-01; browser proof pending |
 | Cloudflare R2 Bucket | Live | `ceq-assets` — render cache under `render/{template}/{hash}.{ext}` |
 | Cloudflare Tunnel | Configured | Routes for ceq.lol, api.ceq.lol, ws.ceq.lol |
