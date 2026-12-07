@@ -140,13 +140,19 @@ spec:
     healthCheck: /health
 
   domains:
+    # port: the Kubernetes Service port (80, infrastructure/k8s), not the
+    # container port in runtime.port (5800). Enclii's tunnel route targets
+    # <service>.<ns>.svc:<port>, and its backend gate refuses a port the
+    # Service does not expose; without this, ws.ceq.lol got DNS and no route.
     - name: api.ceq.lol
       environment: production
       tlsEnabled: true
+      port: 80
     # WebSocket job-progress surface — same Service, same port.
     - name: ws.ceq.lol
       environment: production
       tlsEnabled: true
+      port: 80
 
   network:
     services:
@@ -203,9 +209,11 @@ spec:
     - name: ceq.lol
       environment: production
       tlsEnabled: true
+      port: 80
     - name: app.ceq.lol
       environment: production
       tlsEnabled: true
+      port: 80
 
   network:
     services:
