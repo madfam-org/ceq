@@ -328,3 +328,7 @@ Copyright (c) 2026 Innovaciones MADFAM SAS de C.V.
 ---
 
 *"The terminal awaits. Let's quantize some chaos."* — ceq.lol
+
+## Capability inventory
+
+[Capability inventory](docs/capability-inventory.json) lists source-reviewed user tasks, entry points and supporting implementation. Coverage is partial.
