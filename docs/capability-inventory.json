@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "product": "ceq",
+  "service": "ceq",
+  "owner": "ceq",
+  "coverage": "partial",
+  "source_revision": "26916b7370470d9f2ff1c1b30ec072ee7301965b",
+  "observed_at": "2026-12-09T13:17:36+00:00",
+  "capabilities": [
+    {
+      "id": "templates",
+      "label": "Explorar plantillas",
+      "job": "Revisar las plantillas del estudio y abrir una categoría.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/templates/page.tsx",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "https://app.ceq.lol/templates",
+          "action": "read",
+          "access": "studio_user",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/templates/page.tsx"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "workflows",
+      "label": "Explorar flujos de generación",
+      "job": "Consultar flujos de trabajo del estudio.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/workflows/page.tsx",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "https://app.ceq.lol/workflows",
+          "action": "read",
+          "access": "studio_user",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/workflows/page.tsx"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "queue",
+      "label": "Revisar la cola",
+      "job": "Consultar el avance de trabajos de generación.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/queue/page.tsx",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "https://app.ceq.lol/queue",
+          "action": "read",
+          "access": "studio_user",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/queue/page.tsx"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "gallery",
+      "label": "Revisar la galería",
+      "job": "Examinar las piezas de la galería del estudio.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/gallery/page.tsx",
+      "surfaces": [
+        {
+          "kind": "browser",
+          "entry": "https://app.ceq.lol/gallery",
+          "action": "read",
+          "access": "studio_user",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/gallery/page.tsx"
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "run-template",
+      "label": "Ejecutar una plantilla habilitada",
+      "job": "Solicitar una generación a partir de una plantilla disponible para la cuenta.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/api/src/ceq_api/routers/templates.py",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "POST https://api.ceq.lol/v1/templates/{template_id}/run",
+          "action": "write",
+          "access": "authorized_account",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/api/src/ceq_api/routers/templates.py"
+        }
+      ],
+      "offers": []
+    }
+  ]
+}
