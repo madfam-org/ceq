@@ -930,6 +930,107 @@ async def get_production_principal(
     return principal
 
 
+async def get_brand_kit_sync_principal(
+    request: Request,
+    credentials: Annotated[
+        HTTPAuthorizationCredentials | None,
+        Depends(bearer_scheme),
+    ] = None,
+) -> JanuaUser:
+    """Authenticate the machine that copies tenant zero's brand kits from the registry.
+
+    The narrowest dependency here. It backs ONE route, ``POST /v1/brand-kits/sync``,
+    and everything it needs is closed by default:
+
+    - Only ``client_credentials`` tokens. A person's token is a 403, an
+      administrator's too: a person manages kits through the tenant routes.
+    - The token must carry ``brand_kit_sync_scope`` (default
+      ``ceq:brand-kit-sync``). ``ceq:render``, ``ceq:worker`` and
+      ``ceq:produce`` do not imply it, and it implies none of them: every other
+      machine dependency checks its own scope and never this one.
+    - The client id must be listed in ``brand_kit_sync_client_ids``. An empty
+      list refuses everyone.
+    - The token's organisation must be ``brand_kit_sync_tenant_org_id``. A
+      client bound to another organisation, or to none, is refused: Janua
+      treats a machine identity with no organisation as platform authority,
+      and this route wants a tenant's.
+    - No development bypass: with Janua disabled this fails closed.
+
+    The tenant the route writes to is NOT taken from this principal. The route
+    reads it from the same setting, so a token cannot name it.
+    """
+    if not settings.brand_kit_sync_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Brand-kit sync is disabled (BRAND_KIT_SYNC_ENABLED=false).",
+        )
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Signal lost. Service credentials required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    principal = await validate_token(credentials.credentials)
+
+    if principal is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials. Signal corrupted.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not principal.is_service_principal:
+        logger.warning("Human principal %s denied on brand-kit sync", principal.id)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Brand-kit sync accepts machine credentials only.",
+        )
+
+    required = settings.brand_kit_sync_scope
+    if not required or not principal.has_scope(required):
+        logger.warning(
+            "Service principal %s denied on brand-kit sync: missing scope %r (has %s)",
+            principal.client_id,
+            required,
+            sorted(principal.scopes),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Service credentials lack the required scope {required!r}.",
+        )
+
+    if principal.client_id not in settings.brand_kit_sync_client_ids:
+        logger.warning(
+            "Service principal %s denied on brand-kit sync: client not named",
+            principal.client_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This client is not named as a brand-kit sync client.",
+        )
+
+    tenant_zero = settings.brand_kit_sync_tenant_org_id
+    if tenant_zero is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Brand-kit sync names no tenant (BRAND_KIT_SYNC_TENANT_ORG_ID is unset).",
+        )
+    if principal.org_id != tenant_zero:
+        logger.warning(
+            "Service principal %s denied on brand-kit sync: not tenant zero's client",
+            principal.client_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This client is not bound to tenant zero's organisation.",
+        )
+
+    request.state.service_client_id = principal.client_id
+    return principal
+
+
 async def get_optional_user(
     credentials: Annotated[
         HTTPAuthorizationCredentials | None,

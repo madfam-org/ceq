@@ -42,6 +42,7 @@ from ceq_api.metrics_guard import InternalOnlyMetricsMiddleware  # noqa: E402
 from ceq_api.middleware import setup_middleware  # noqa: E402
 from ceq_api.routers import (  # noqa: E402
     assets,
+    brand_kit_sync,
     brand_kits,
     credits,
     demo,
@@ -212,6 +213,9 @@ app.include_router(jobs.router, prefix="/v1/jobs", tags=["jobs"])
 app.include_router(templates.router, prefix="/v1/templates", tags=["templates"])
 app.include_router(assets.router, prefix="/v1/assets", tags=["assets"])
 app.include_router(brand_kits.router, prefix="/v1/brand-kits", tags=["brand-kits"])
+# The registry copies tenant zero's own kits here: one machine route, its own
+# scope (`ceq:brand-kit-sync`), off until a deployment switches it on.
+app.include_router(brand_kit_sync.router, prefix="/v1/brand-kits", tags=["brand-kits"])
 app.include_router(outputs.router, prefix="/v1/outputs", tags=["outputs"])
 app.include_router(render.router, prefix="/v1/render", tags=["render"])
 app.include_router(demo.router)
