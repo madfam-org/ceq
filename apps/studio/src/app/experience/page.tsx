@@ -1,6 +1,9 @@
 import { LiveDemoSection } from "@/components/landing/live-demo-section";
 import { WorkflowShowcaseSection } from "@/components/landing/workflow-showcase-section";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
+
+export const metadata = publicPageMetadata;
 
 export default function ExperiencePage() {
   return (

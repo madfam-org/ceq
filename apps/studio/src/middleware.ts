@@ -5,6 +5,7 @@ import {
   REFRESH_TOKEN_COOKIE,
 } from "@/lib/session-cookies";
 import { isJwtExpired } from "@/lib/jwt";
+import { PREVIEW_CARD_PATH } from "@/lib/site-metadata";
 
 const APP_HOSTNAMES = new Set([
   "app.ceq.lol",
@@ -40,6 +41,9 @@ export function isMarketingPublicPath(pathname: string): boolean {
   return (
     pathname === "/" ||
     pathname === "" ||
+    // The link-preview picture. Without this a chat that fetches it is sent to
+    // app.ceq.lol and from there to the sign-in page.
+    pathname === PREVIEW_CARD_PATH ||
     pathname.startsWith("/landing") ||
     pathname.startsWith("/legal") ||
     pathname.startsWith("/experience")

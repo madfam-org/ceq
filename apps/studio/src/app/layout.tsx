@@ -3,6 +3,7 @@ import { JetBrains_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_URL, siteOpenGraph, siteTwitter } from "@/lib/site-metadata";
 
 const fontMono = JetBrains_Mono({
   subsets: ["latin"],
@@ -18,24 +19,13 @@ export const metadata: Metadata = {
   title: "ceq | Production Control Plane for Generative Media",
   description:
     "CEQ turns repeatable ComfyUI workflows into deterministic render APIs, galleries, billing-ready credits, and client-safe generative production.",
-  metadataBase: new URL("https://ceq.lol"),
+  metadataBase: new URL(SITE_URL),
   icons: {
     icon: "/favicon.ico",
   },
-  openGraph: {
-    title: "CEQ Studio — Production Control Plane for Generative Media",
-    description:
-      "Run reusable templates, preserve seeds, control GPU cost, cache outputs, and ship client-ready image, audio, and 3D assets.",
-    url: "https://ceq.lol",
-    siteName: "CEQ Studio by MADFAM",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "CEQ Studio — Production Control Plane for Generative Media",
-    description:
-      "Reusable ComfyUI workflows, deterministic render APIs, cached outputs, and client-safe generative production.",
-  },
+  // No picture here: signed-in screens inherit this. See lib/site-metadata.ts.
+  openGraph: siteOpenGraph,
+  twitter: siteTwitter,
 };
 
 export default function RootLayout({
