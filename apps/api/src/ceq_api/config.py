@@ -4,6 +4,7 @@ import logging
 from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import AliasChoices, Field, RedisDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -156,6 +157,34 @@ class Settings(BaseSettings):
     production_max_jobs: int = Field(default=20, ge=1, le=100)
     # Productions one client may have unfinished at a time.
     production_max_active_per_client: int = Field(default=10, ge=1)
+
+    # Registry sync of tenant zero's brand kits (`POST /v1/brand-kits/sync`,
+    # internal-devops RFC 0110, DL-4).
+    #
+    # A fourth scope, beside `ceq:render`, `ceq:worker` and `ceq:produce`: the
+    # capability to write MADFAM's OWN brand kits from the registry's document.
+    # It is the one machine write on the brand store, so four things must all
+    # hold before a call is accepted, and each is closed by default:
+    #   1. the switch is on (off here, so merging this deploys a route that
+    #      answers 503);
+    #   2. the token carries `brand_kit_sync_scope`. One colon on purpose:
+    #      Janua reserves `ceq:<role>` for platform administrators to grant,
+    #      and a scope with two colons is outside that reservation;
+    #   3. the client id is listed in `brand_kit_sync_client_ids`;
+    #   4. the token's organisation is `brand_kit_sync_tenant_org_id`, which
+    #      is also the ONLY tenant the route writes to. It comes from this
+    #      setting and never from the request.
+    brand_kit_sync_enabled: bool = False
+    brand_kit_sync_scope: str = Field(
+        default="ceq:brand-kit-sync",
+        validation_alias=AliasChoices(
+            "BRAND_KIT_SYNC_SCOPE", "CEQ_BRAND_KIT_SYNC_SCOPE"
+        ),
+    )
+    # Janua client ids allowed to sync. JSON list in the environment.
+    brand_kit_sync_client_ids: list[str] = []
+    # Tenant zero: the Janua organisation whose `Client` the sync writes to.
+    brand_kit_sync_tenant_org_id: UUID | None = None
 
     # R2 Storage (Cloudflare)
     r2_endpoint: str = ""

@@ -102,6 +102,7 @@ URL); the surface has **no destructive verbs** (append / soft-update only).
 | `GET` | `/v1/brand-kits/{id}/assets` | tenant | List a kit's binary assets |
 | `GET` | `/v1/brand-kits/{id}/assets/{assetId}` | tenant | One asset + presigned download URL |
 | `GET` | `/v1/brand-kits/{id}/tokens` | tenant | **Resolved token export — the consumer contract** |
+| `POST` | `/v1/brand-kits/sync` | machine, tenant zero | The registry writes MADFAM's own kits (scope `ceq:brand-kit-sync`, off by default) |
 
 The `/tokens` export is what MAP, crea-frontend, and ceq's renderer pull to align
 on brand. Full model, tenancy rule, R2 layout, and token-export contract:

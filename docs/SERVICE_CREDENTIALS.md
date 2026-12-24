@@ -46,6 +46,11 @@ Now, additively:
 `/v1/workflows/*`, `/v1/assets/*`, `/v1/credits/*`, `/v1/outputs/*`,
 `/v1/operations/*`, and `POST /v1/templates/{id}/fork` + `.../run`.
 
+`/v1/brand-kits/*` is not reachable with a `ceq:render` token either. One route
+there, `POST /v1/brand-kits/sync`, takes a machine token of its own: the scope
+`ceq:brand-kit-sync`, a named client, and tenant zero's organisation. It is off
+by default; see [`apps/api/docs/BRAND_DAM.md`](../apps/api/docs/BRAND_DAM.md).
+
 `fork` writes a persistent user-owned grimoire row and `run` submits GPU work
 with credit implications — both are user-specific surfaces. `GET /v1/templates`
 reads were already unauthenticated and are unaffected. If a batch driver later

@@ -11,12 +11,17 @@ Two principal shapes reach the routers:
   the dedicated worker scope (``ceq:worker``). Backs ``/v1/worker/*``, the GPU
   job-lease surface. Humans are 403 here, and a ``ceq:render`` token is 403 too:
   submitting work and executing work are separate capabilities.
+- ``get_brand_kit_sync_principal`` — a machine principal **only**: the named
+  client that copies tenant zero's brand kits from the registry, with the scope
+  ``ceq:brand-kit-sync`` and tenant zero's organisation. Backs one route,
+  ``POST /v1/brand-kits/sync``.
 
 See ``ceq_api.auth.janua`` for the accepted claim shape.
 """
 
 from ceq_api.auth.janua import (
     JanuaUser,
+    get_brand_kit_sync_principal,
     get_current_user,
     get_service_or_user,
     get_worker_principal,
@@ -27,6 +32,7 @@ from ceq_api.auth.janua import (
 
 __all__ = [
     "JanuaUser",
+    "get_brand_kit_sync_principal",
     "get_current_user",
     "get_service_or_user",
     "get_worker_principal",
