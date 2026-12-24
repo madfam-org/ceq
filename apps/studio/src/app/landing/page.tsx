@@ -18,6 +18,9 @@
  * placement is ruled. See `__tests__/components/ecosystem-banner-surfaces.test.ts`.
  */
 import { MarketingLanding } from "@/components/landing/marketing-landing";
+import { publicPageMetadata } from "@/lib/site-metadata";
+
+export const metadata = publicPageMetadata;
 
 export default function LandingPage() {
   return <MarketingLanding />;
