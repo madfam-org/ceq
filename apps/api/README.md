@@ -146,6 +146,8 @@ records (e.g. card thumbnails on Rondelio card records).
 | `POST` | `/v1/render/audio` | Render audio asset (`audio/wav`). Default template: `tone-beep` — parametric sine + ADSR envelope |
 | `POST` | `/v1/render/3d` | Render 3D asset (`model/gltf-binary`). Default template: `card-plate` — parametric rounded-rectangle plate |
 | `GET` | `/v1/render/templates` | List available templates + versions |
+| `POST` | `/v1/render/link-preview-card` | Render a link-preview card (1200×630 PNG) **and keep its record** — see below |
+| `GET` | `/v1/render/link-preview-cards` | List the caller's tenant's cards on record and which are current |
 
 Request shape:
 ```json
@@ -175,6 +177,7 @@ Clients should prefer the `@ceq/sdk` package (`packages/sdk`) over raw HTTP.
 | `hyperobject-card` | image | 512×768 PNG | Cross-surface hyperobject portrait — see below |
 | `tone-beep` | audio | 16-bit PCM WAV | Parametric sine + ADSR envelope |
 | `card-plate` | 3D | GLB (glTF 2.0) | Parametric rounded-rectangle plate |
+| `link-preview-card` | image | 1200×630 PNG | A brand's link-preview (Open Graph) card — see below |
 
 Reach `hyperobject-card` through `POST /v1/render/thumbnail` with an explicit
 `template` (the `/card` endpoint defaults to `card-standard`).
@@ -234,6 +237,106 @@ Batch callers (bulk portrait generation over a catalogue) should authenticate
 with a Janua `client_credentials` service principal rather than a user session
 — see [`docs/SERVICE_CREDENTIALS.md`](../../docs/SERVICE_CREDENTIALS.md).
 `/v1/render/thumbnail` is on the service-reachable surface.
+
+#### `link-preview-card`
+
+The picture an application draws when one of a brand's links is pasted: the line
+that says what the product is, its name in its own typeface and accent colour, a
+foot rail with the address and the parent line on a white sign, and the product's
+isometric scene on a hexagonal plinth (the company's own card carries its mark
+instead). The look is MADFAM's, ruled in `internal-devops`
+(`docs/brand/preview-cards.md`, RFC 0110 ruling DL-5); that repository's manifest
+stays the input, and this template draws the card the owner chose there.
+
+**How it draws (no browser, no network).** The card is composed as one SVG
+document and rasterised by [resvg](https://github.com/linebender/resvg) through
+the `resvg-py` wheel. Text is shaped by HarfBuzz (`uharfbuzz`) and written as
+glyph outlines from typefaces bundled in `src/ceq_api/render/assets/fonts/`, so
+nothing is fetched while rendering and the output is the same bytes on every
+machine. Both wheels are self-contained (no system package), and both are pinned
+exactly in `pyproject.toml`.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `name` | string | yes | The product's display name |
+| `host` | string | yes | Its address, as a host name |
+| `lang` | string | yes | Language tag of the line (`es`, `en`, `pt`) |
+| `line` | string | yes | One sentence, at most 68 characters, carrying no count or price |
+| `colours` | `{ground, ink, soft, accent}` | yes | Six-digit hex each |
+| `typeface` | `{face, weight}` | yes | `face` is a CSS `font-family` list; `weight` defaults to 700 |
+| `scene` | `{name, colours}` | product card | One of the scenes in `render/vendor/preview_card_scenes.py`, with exactly the colours that scene reads |
+| `mark_svg` | string (SVG) | where the scene holds a mark, and on the company card | The brand's own mark |
+| `parent` | `{line, name, mark_svg}` | product card | «Hecho por» · the parent's name · the parent's mark |
+| `entity` | `{name, place}` | company card | The entity line, in place of the parent line |
+
+The list is **closed**: any other field is refused. The data carries the brand
+kit's values; the template reads no kit row and depends on none existing.
+
+Refusals (HTTP 422, with the reason):
+
+- data outside the closed list of fields, at any level;
+- a `line` that carries a number (`24 teams`, `$9`; a word such as `3D` is not a
+  count), is longer than 68 characters, or does not fit three rows;
+- a mark that is not a self-contained SVG drawing: not XML, a root that is not
+  `<svg>`, a `<script>`, `<image>`, `<style>`, `<foreignObject>` or link, an
+  `href` or `url()` that points outside the file, an entity declaration;
+- a `scene.name` the template does not know, or a scene colour missing or not
+  that scene's;
+- colours under the contrast floors of MADFAM's design language: 4.5:1 for `ink`
+  and `soft` on the ground, 3:1 for `accent`;
+- a typeface that is not bundled (below).
+
+**Typefaces.** A typeface is bundled only once its licence has been read
+(RFC 0110, DL-7). `assets/fonts/FONTS.json` records, for every file, where it
+came from, what was done to it, the licence, where the licence was read and on
+which day, and its SHA-256; a test holds the files to it.
+`scripts/vendor-link-preview-fonts.py` makes them: each is the official variable
+font pinned at the one weight a card uses, so its outlines are whole numbers and
+no interpolation is left to round differently on another machine. A
+`font-family` list resolves to its first bundled name, then to the nearest
+bundled weight by CSS's own rule. Three generic names stand in for system faces
+whose licence does not allow bundling: `serif` (Gelasio, for Georgia),
+`monospace` (DejaVu Sans Mono, for SF Mono and Menlo) and `sans-serif` (Inter,
+for the system interface face). To add a typeface or a weight: read its licence,
+add a row to the script, run it, add the family to `render/typeset.py`.
+
+**Scenes.** `render/vendor/preview_card_scenes.py` is a byte-for-byte copy of
+`internal-devops` `scripts/preview_card_scenes.py`. `render/vendor/VENDORED.json`
+holds its checksum, `internal-devops` holds the same checksum beside its
+manifest, and a test on each side fails when its file moves. Never edit the copy
+here: change the scene there, copy the file, set both checksums and bump the
+template's version.
+
+**The record.** `/v1/render/thumbnail` renders this template like any other and
+keeps nothing. `POST /v1/render/link-preview-card` also keeps a record, in R2
+beside the object (no table, no migration):
+
+```
+render-records/{tenant}/link-preview-card/{subject}/{hash}.json    one per render, written once
+render-records/{tenant}/link-preview-card/{subject}/current.json   which hash is that subject's render now
+```
+
+`{tenant}` is the caller's organization, taken from the token and never from the
+request. `{subject}` is the caller's slug for the card. The record holds the
+input itself, its SHA-256, the template and its version, the object's address,
+SHA-256 and size, the bundled typeface files the type was set with, the `source`
+the caller gave (a repository, a path and a commit), when it was rendered and by
+which principal.
+
+```json
+{"subject": "nauta", "data": { ... }, "source": "madfam-org/internal-devops@<commit> ecosystem/brand/preview-cards.yaml"}
+```
+
+`GET /v1/render/link-preview-cards` lists the tenant's subjects: the hash and
+address of each one's current render, `up_to_date` (whether that render was made
+by the template version registered now — a bump leaves the record in place and
+turns this false until the card is asked for again), and `superseded`, the
+hashes of its earlier renders. It reads one small object per subject, which is
+right for tens or hundreds of cards; a tenant with many thousands needs a table.
+
+`tests/test_link_preview_card.py` pins the bytes of 21 cards. It fails on any
+machine that gives other bytes, and on any change that moves a pixel without a
+version bump.
 
 #### Bump-version discipline
 

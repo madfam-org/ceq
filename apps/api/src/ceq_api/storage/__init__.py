@@ -248,6 +248,59 @@ class StorageClient:
         await loop.run_in_executor(None, _put)
         return f"r2://{bucket}/{key}"
 
+    async def get_object(self, key: str) -> bytes | None:
+        """
+        Read an object's bytes, or None when no object is at the key.
+
+        Unlike `head_object`, only "not found" reads as absent: any other
+        failure is raised, so a caller that keeps a record never mistakes an
+        unreachable bucket for a record that was never written.
+        """
+        if self._client is None:
+            raise RuntimeError("R2 storage not configured")
+
+        bucket = self._settings.r2_bucket
+        loop = asyncio.get_event_loop()
+
+        def _get() -> bytes | None:
+            try:
+                body: bytes = self._client.get_object(Bucket=bucket, Key=key)["Body"].read()
+                return body
+            except Exception as exc:  # noqa: BLE001 — boto3 raises many subclasses
+                response = getattr(exc, "response", None) or {}
+                code = (response.get("Error") or {}).get("Code") if isinstance(response, dict) else None
+                if code in {"404", "NoSuchKey", "NotFound"}:
+                    return None
+                raise
+
+        return await loop.run_in_executor(None, _get)
+
+    async def list_keys(self, prefix: str, limit: int = 5000) -> list[str]:
+        """
+        List the keys under a prefix, in the bucket's own (lexical) order.
+
+        Follows continuation tokens up to `limit` keys.
+        """
+        if self._client is None:
+            raise RuntimeError("R2 storage not configured")
+
+        bucket = self._settings.r2_bucket
+        loop = asyncio.get_event_loop()
+
+        def _list() -> list[str]:
+            keys: list[str] = []
+            token: str | None = None
+            while len(keys) < limit:
+                extra = {"ContinuationToken": token} if token else {}
+                response = self._client.list_objects_v2(Bucket=bucket, Prefix=prefix, **extra)
+                keys.extend(obj["Key"] for obj in response.get("Contents", []))
+                token = response.get("NextContinuationToken")
+                if not response.get("IsTruncated") or not token:
+                    break
+            return keys[:limit]
+
+        return await loop.run_in_executor(None, _list)
+
     async def delete_object(self, storage_uri: str) -> bool:
         """
         Delete an object from R2.

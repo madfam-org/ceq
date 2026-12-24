@@ -1,0 +1,12 @@
+{
+  "note": "Copied byte for byte. To change a scene: change it in internal-devops, copy the file here, set sha256 and commit below, bump the link-preview-card template's version, and set the same sha256 in internal-devops ecosystem/brand/ceq-card-template.json.",
+  "files": [
+    {
+      "file": "preview_card_scenes.py",
+      "repository": "madfam-org/internal-devops",
+      "path": "scripts/preview_card_scenes.py",
+      "commit": "4d3df4fb80589e69805bca8fce029951a6d80249",
+      "sha256": "5c9d194246a6905ea10791e2468128ad545b115d49288fe1172a6fbadbfcda34"
+    }
+  ]
+}
