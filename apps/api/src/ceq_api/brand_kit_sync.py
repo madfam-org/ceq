@@ -156,6 +156,14 @@ class Mark(_Closed):
     sha256: Sha256
     svg: Annotated[str, StringConstraints(min_length=1, max_length=MAX_SVG_BYTES)]
 
+    @model_validator(mode="after")
+    def _under_the_brand_folder(self) -> Mark:
+        # The pattern lets a dot through, so `..` is refused by name: a path that
+        # climbs out is not a file of the registry's brand folder.
+        if ".." in self.path.split("/"):
+            raise ValueError("a mark's path may not climb out of ecosystem/brand/")
+        return self
+
 
 class Ground(_Closed):
     day: Colour
