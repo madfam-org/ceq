@@ -89,6 +89,8 @@ requires a Janua bearer token; unauthenticated requests return `401`.
 | `POST` | `/v1/render/audio` | `tone-beep` WAV, 16-bit PCM at 22.05kHz |
 | `POST` | `/v1/render/3d` | `card-plate` GLB |
 | `GET` | `/v1/render/templates` | Registered render templates |
+| `POST` | `/v1/render/link-preview-card` | `link-preview-card` PNG, 1200x630, with a content-addressed record of the render |
+| `GET` | `/v1/render/link-preview-cards` | The caller's tenant's cards on record, and which are current |
 
 Request:
 ```json

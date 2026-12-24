@@ -26,6 +26,12 @@ dependencies = [
     "python-json-logger>=2.0.0",  # Structured logging
     "PyJWT[crypto]>=2.8.0",  # JWKS RS256 token validation
     "Pillow>=10.0.0",  # Image rendering (card thumbnails, generic renderer)
+    # The link-preview-card template. Both are pinned EXACTLY: its output is content-addressed, and another
+    # version of either may move a pixel. Change a pin only together with the template's `version`
+    # (tests/test_link_preview_card.py pins the bytes and fails otherwise). Both ship self-contained wheels:
+    # no system package, no compiler, no browser.
+    "resvg-py==0.6.0",  # SVG rasteriser (resvg, Rust): the same pixels on every platform
+    "uharfbuzz==0.57.0",  # Text shaping and glyph outlines (HarfBuzz), as a browser shapes text
 ]
 
 [project.optional-dependencies]
@@ -49,6 +55,8 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# Copied byte for byte from another repository (render/vendor/VENDORED.json); a fix here would break the copy.
+extend-exclude = ["src/ceq_api/render/vendor/preview_card_scenes.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]

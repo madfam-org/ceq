@@ -48,11 +48,13 @@ def _load_builtins() -> None:
     from ceq_api.render.renderers.card import CardStandardRenderer
     from ceq_api.render.renderers.card_plate_3d import CardPlateRenderer
     from ceq_api.render.renderers.hyperobject_card import HyperobjectCardRenderer
+    from ceq_api.render.renderers.link_preview_card import LinkPreviewCardRenderer
 
     registry.register(CardStandardRenderer())
     registry.register(HyperobjectCardRenderer())
     registry.register(ToneBeepRenderer())
     registry.register(CardPlateRenderer())
+    registry.register(LinkPreviewCardRenderer())
 
 
 _load_builtins()

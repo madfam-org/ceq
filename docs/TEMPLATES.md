@@ -113,11 +113,18 @@ catalog.
 | `hyperobject-card` | `/v1/render/thumbnail` | 512x768 PNG | `HyperobjectCardRenderer` |
 | `tone-beep` | `/v1/render/audio` | 16-bit PCM WAV at 22.05kHz | `ToneBeepRenderer` |
 | `card-plate` | `/v1/render/3d` | GLB / glTF 2.0 binary | `CardPlateRenderer` |
+| `link-preview-card` | `/v1/render/link-preview-card` (keeps a record), `/thumbnail` | 1200x630 PNG | `LinkPreviewCardRenderer` |
 
 `hyperobject-card` renders a cross-surface hyperobject portrait (silhouette
 glyph, palette chips, provenance and locale lines). It has no default endpoint —
 callers name it explicitly on `/thumbnail`. Full input contract and the
 bump-version discipline: `apps/api/README.md#render-generative-assets`.
+
+`link-preview-card` renders a brand's link-preview (Open Graph) card from data:
+one SVG document rasterised by resvg, type set from bundled typefaces, no browser
+and no network. Its dedicated endpoint also keeps a content-addressed record of
+each render in R2. Input contract, refusals, typefaces and the record:
+`apps/api/README.md#link-preview-card`.
 
 The render API is deterministic and R2-cached. In production it requires Janua
 auth; unauthenticated `/v1/render/card` returned `401` in the 2026-06-01 public
