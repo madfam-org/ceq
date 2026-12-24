@@ -224,7 +224,11 @@ def _write(
         return ""
     attributes = ""
     for name, value in element.attrib.items():
-        _, attribute = _local(name)
+        namespace, attribute = _local(name)
+        if namespace not in ("", XLINK):
+            # An attribute of another vocabulary (an editor's own) is not part of the drawing, and written without
+            # its namespace it would become one.
+            continue
         if attribute == "id":
             value = prefix + value
         elif attribute == "href":

@@ -373,6 +373,9 @@ def balanced(text: str, setter: typeset.Setter, column: float) -> list[str]:
     count = len(_greedy(pieces, setter, column))
     if count == 1:
         return [_join(pieces)]
+    if count > LINE_ROWS:
+        # More rows than a card has room for: the caller refuses it, so the ways to break it are not weighed.
+        return _greedy(pieces, setter, column)
     target = setter.width(_join(pieces)) / count
     best: tuple[float, list[str]] | None = None
     for cuts in itertools.combinations(range(1, len(pieces)), count - 1):

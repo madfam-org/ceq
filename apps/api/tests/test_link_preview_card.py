@@ -169,6 +169,11 @@ def test_a_line_may_name_a_thing_with_a_digit_in_it() -> None:
 
 def test_a_line_too_long_to_fit_is_refused() -> None:
     refused(card(line="palabra " * 9), "more than 68")
+    # Within the length, but more rows than a card has room for: refused before its breaks are weighed.
+    refused(
+        card(line="Wwwwwwwwwwwwww mmmmmmmmmmmmmm Wwwwwwwwwwwwww mmmmmmmmmmmmmm wwwwwwww"),
+        "does not fit its column",
+    )
 
 
 def test_a_mark_that_is_not_svg_is_refused() -> None:
@@ -422,6 +427,18 @@ def test_a_mark_is_embedded_with_its_ids_prefixed() -> None:
 def test_live_text_in_a_mark_becomes_outlines() -> None:
     embedded = svgmark.embed(FIXTURE["marks"]["karafiel"], 0, 0, 78, 78, "product-", "es")
     assert "<text" not in embedded and '<path d="M' in embedded and 'fill="#ffffff"' in embedded
+
+
+def test_an_attribute_of_another_vocabulary_is_not_written_into_the_drawing() -> None:
+    mark = (
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:ed="https://example.com/editor" viewBox="0 0 10 10">'
+        '<rect width="10" height="10" fill="#112233" ed:fill="url(https://example.com/paint.svg#p)" ed:label="x"/>'
+        "</svg>"
+    )
+    embedded = svgmark.embed(mark, 0, 0, 10, 10, "m-")
+    assert (
+        embedded.count("fill=") == 1 and "example.com" not in embedded and "label" not in embedded
+    )
 
 
 def test_a_mark_without_a_view_box_is_stretched_to_its_box_as_a_browser_does() -> None:
