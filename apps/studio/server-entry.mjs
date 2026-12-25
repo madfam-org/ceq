@@ -1,6 +1,8 @@
 /**
  * The process entry for the Studio container. Installs one response-header
- * filter, then hands over to Next's generated standalone server.
+ * filter and the app host's `X-Robots-Tag`, then hands over to Next's generated
+ * standalone server. The filter is described first; the robots header is
+ * described where it is installed, below.
  *
  * ── What leaks ───────────────────────────────────────────────────────────────
  *
@@ -113,6 +115,49 @@ if (proto[installed] !== true) {
     return original.call(this, name, value);
   };
   proto[installed] = true;
+}
+
+/**
+ * Keep the app host out of search engines.
+ *
+ * One process serves two hosts. `ceq.lol` is the public site and must stay
+ * indexable; `app.ceq.lol` is the studio behind sign-in, and every response it
+ * gives, whatever the status, carries this header.
+ *
+ * WHY HERE. This is the only layer that sees every response. `src/middleware.ts`
+ * does not run for `/_next/static`. `headers()` in `next.config.mjs` covers the
+ * redirect to login, static files and 404s, but not the 308s Next answers by
+ * itself (`/login/`, `//x`): measured on app.ceq.lol, 2026-12-25, those two came
+ * back without the headers that file sets on `/:path*`.
+ *
+ * WHY `writeHead`. Every response passes through it once, last, with the request
+ * at hand; `res.end()` on its own reaches it too. Setting the header there also
+ * means a proxied API answer cannot bring a different value.
+ *
+ * The host rule is the public half of `isAppHost` in `src/middleware.ts`
+ * (`app.` and anything under it). The loopback names that function also accepts
+ * are for local development and no crawler reaches them.
+ * `__tests__/noindex-app-host.test.ts` runs this file over HTTP and holds the
+ * two rules together.
+ */
+const ROBOTS_HEADER = "X-Robots-Tag";
+const APP_HOST_ROBOTS_TAG = "noindex, nofollow";
+const robotsInstalled = Symbol.for("ceq.app-host-robots-tag.installed");
+
+if (proto[robotsInstalled] !== true) {
+  const originalWriteHead = proto.writeHead;
+  proto.writeHead = function patchedWriteHead(...args) {
+    const host = this.req?.headers?.host;
+    if (
+      !this.headersSent &&
+      typeof host === "string" &&
+      host.toLowerCase().startsWith("app.")
+    ) {
+      this.setHeader(ROBOTS_HEADER, APP_HOST_ROBOTS_TAG);
+    }
+    return originalWriteHead.apply(this, args);
+  };
+  proto[robotsInstalled] = true;
 }
 
 // Read proof rather than a comment claiming the patch is on. A boot that did not

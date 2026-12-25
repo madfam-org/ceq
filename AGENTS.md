@@ -226,6 +226,29 @@ flag back. Four layers enforce it:
    `/_next/image` on both `ceq.lol` and `app.ceq.lol`.
 4. This section. Change the test, the config and this text together.
 
+## Search engines and crawlers: `app.ceq.lol` out, `ceq.lol` in
+
+One Studio process serves both hosts, so everything here depends on the `Host`.
+
+- **`app.ceq.lol`: every response carries `X-Robots-Tag: noindex, nofollow`**,
+  the redirect to login, JSON, static files and 404s included. It is set in
+  `apps/studio/server-entry.mjs`, the only layer that sees every response:
+  the middleware skips `/_next/static`, and `headers()` in `next.config.mjs`
+  misses the 308s Next answers by itself. `next dev` and `next start` do not go
+  through that file, so the header is absent there.
+- **`app.ceq.lol/robots.txt`** is served by `src/middleware.ts` from
+  `src/lib/app-host-robots.ts`. It leaves `User-agent: *` open on purpose: a
+  crawler must fetch a page to read the noindex header. It closes the host to
+  the nine AI crawlers of ruling R40.
+- **`ceq.lol` never carries the header.** Its `/robots.txt` is Cloudflare's
+  managed file, not ours: the origin answers 404 there and must keep doing so.
+  On the app host Cloudflare puts that same managed block before our text.
+
+Pinned by `apps/studio/__tests__/noindex-app-host.test.ts` and checks 7 and 8 of
+`scripts/studio-standalone-header-smoke.sh`. After a deploy,
+`curl -sI https://app.ceq.lol/ | grep -i x-robots-tag` must print the header and
+the same command on `https://ceq.lol/` must print nothing.
+
 ## Studio smoke scripts and the log-read rule
 
 - `scripts/studio-docker-smoke.sh <image>` runs in CI ("Studio · Docker smoke")
@@ -241,7 +264,7 @@ flag back. Four layers enforce it:
   passed. Do not reintroduce `<producer> | grep -q` in a `pipefail` script.
   Capture the output first, or use `grep -q … <<<"$var"`.
 - `scripts/studio-standalone-header-smoke.sh` needs no Docker and proves the
-  server itself does not leak the header (see its header comment for the six
+  server itself does not leak the header (see its header comment for the eight
   checks).
 
 ## CI runners
