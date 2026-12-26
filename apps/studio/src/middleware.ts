@@ -5,6 +5,7 @@ import {
   REFRESH_TOKEN_COOKIE,
 } from "@/lib/session-cookies";
 import { isJwtExpired } from "@/lib/jwt";
+import { APP_HOST_ROBOTS_TXT } from "@/lib/app-host-robots";
 import { PREVIEW_CARD_PATH } from "@/lib/site-metadata";
 
 const APP_HOSTNAMES = new Set([
@@ -75,6 +76,17 @@ export function middleware(request: NextRequest) {
   const protocol =
     request.headers.get("x-forwarded-proto") === "http" ? "http" : "https";
 
+  // Before the sign-in gate: a crawler has no session. On ceq.lol this falls
+  // through to the 404 it has always been, and Cloudflare answers that address
+  // with its own managed file; serving one from here would change it.
+  if (pathname === "/robots.txt") {
+    return appHost
+      ? new NextResponse(APP_HOST_ROBOTS_TXT, {
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        })
+      : NextResponse.next();
+  }
+
   if (!appHost) {
     if (pathname === "/" || pathname === "") {
       const url = request.nextUrl.clone();
@@ -103,6 +115,6 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml).*)",
   ],
 };

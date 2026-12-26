@@ -35,6 +35,12 @@
 #      instead of routed internally.
 #   6. `/_next/image` answers 404: the built-in image optimizer is off in the
 #      build that ships (`images.unoptimized` in apps/studio/next.config.mjs).
+#   7. Every kind of response on app.ceq.lol carries
+#      `X-Robots-Tag: noindex, nofollow`: the redirect to login, a page, JSON, a
+#      static file, a static 404, Next's own 308 and robots.txt. No response on
+#      ceq.lol carries it.
+#   8. `/robots.txt` on app.ceq.lol is 200 text with the AI crawlers closed; on
+#      ceq.lol the origin still answers 404 (Cloudflare serves that one).
 #
 # THE BOOT HOSTNAME IS PART OF THE TEST
 #
@@ -81,6 +87,7 @@ mkdir -p "${STANDALONE}/apps/studio/.next" "${STANDALONE}/apps/studio/public"
 if [ -d "${REPO_ROOT}/apps/studio/.next/static" ]; then
   cp -R "${REPO_ROOT}/apps/studio/.next/static" "${STANDALONE}/apps/studio/.next/static" 2>/dev/null || true
 fi
+cp -R "${REPO_ROOT}/apps/studio/public/." "${STANDALONE}/apps/studio/public/"
 cp "${REPO_ROOT}/apps/studio/server-entry.mjs" "${STANDALONE}/apps/studio/server-entry.mjs"
 
 # REFUSE TO RUN AGAINST SOMEBODY ELSE'S SERVER.
@@ -204,6 +211,49 @@ if [ "$img_status" = "404" ]; then
   pass "GET /_next/image -> 404 (image optimizer off)"
 else
   fail "GET /_next/image -> ${img_status}, expected 404 — the image optimizer is enabled in this build"
+fi
+
+# (7) app.ceq.lol stays out of search engines, ceq.lol stays in. The status is
+# part of each row: "header present" on the wrong kind of response would leave
+# the kind it was written for unchecked.
+APP_HOST="app.ceq.lol"
+robots_row() { # host path expected-status present|absent
+  local got status tag
+  got="$(curl -s --path-as-is -D - -o /dev/null -H "Host: $1" "http://127.0.0.1:${PORT}$2" | tr -d '\r')"
+  status="$(awk 'NR==1{print $2}' <<<"$got")"
+  tag="$(awk 'tolower($1)=="x-robots-tag:"{sub(/^[^:]*: */,""); print}' <<<"$got")"
+  local want=""
+  [ "$4" = "present" ] && want="noindex, nofollow"
+  if [ "$status" = "$3" ] && [ "$tag" = "$want" ]; then
+    pass "$1$2 -> ${status}, X-Robots-Tag '${tag}'"
+  else
+    fail "$1$2 -> ${status}, X-Robots-Tag '${tag}'; expected $3 and '${want}'"
+  fi
+}
+# Top-level chunks only: deeper names hold `[slug]`, which curl reads as a range.
+static_file="$(cd "${STANDALONE}/apps/studio/.next" && find static/chunks -maxdepth 1 -type f -name '*.js' | head -1)"
+if [ -z "$static_file" ]; then
+  fail "no static file in the build to request"
+fi
+robots_row "$APP_HOST" "/" 307 present
+robots_row "$APP_HOST" "/login" 200 present
+robots_row "$APP_HOST" "/api/auth/session" 401 present
+robots_row "$APP_HOST" "/_next/${static_file}" 200 present
+robots_row "$APP_HOST" "/_next/static/none.js" 404 present
+robots_row "$APP_HOST" "/login/" 308 present
+robots_row "$APP_HOST" "/robots.txt" 200 present
+robots_row "$HOST_HEADER" "/" 200 absent
+robots_row "$HOST_HEADER" "/legal/terms" 200 absent
+robots_row "$HOST_HEADER" "/ceq-card-v1.png" 200 absent
+robots_row "$HOST_HEADER" "/_next/${static_file}" 200 absent
+robots_row "$HOST_HEADER" "/robots.txt" 404 absent
+
+# (8) The app host's robots file itself.
+robots_body="$(curl -s -H "Host: ${APP_HOST}" "http://127.0.0.1:${PORT}/robots.txt")"
+if grep -qx 'User-agent: GPTBot' <<<"$robots_body" && grep -qx 'Disallow: /' <<<"$robots_body"; then
+  pass "app.ceq.lol/robots.txt closes the AI crawlers"
+else
+  fail "app.ceq.lol/robots.txt does not name the AI crawlers"
 fi
 
 echo ""
