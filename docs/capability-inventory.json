@@ -4,8 +4,8 @@
   "service": "ceq",
   "owner": "ceq",
   "coverage": "partial",
-  "source_revision": "26916b7370470d9f2ff1c1b30ec072ee7301965b",
-  "observed_at": "2026-12-09T13:17:36+00:00",
+  "source_revision": "098d27621d989aacd061a58d5497ce5f9d0a2390",
+  "observed_at": "2026-12-28T08:17:04+00:00",
   "capabilities": [
     {
       "id": "templates",
@@ -13,7 +13,7 @@
       "job": "Revisar las plantillas del estudio y abrir una categoría.",
       "audience": "product_users",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/templates/page.tsx",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/templates/page.tsx#L61-L69",
       "surfaces": [
         {
           "kind": "browser",
@@ -21,7 +21,8 @@
           "action": "read",
           "access": "studio_user",
           "observed": "source_reviewed",
-          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/templates/page.tsx"
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/templates/page.tsx#L109-L115",
+          "first_action": "En Templates, selecciona una categoría con plantillas disponibles para revisarlas."
         }
       ],
       "offers": []
@@ -32,7 +33,7 @@
       "job": "Consultar flujos de trabajo del estudio.",
       "audience": "product_users",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/workflows/page.tsx",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/workflows.py#L141-L166",
       "surfaces": [
         {
           "kind": "browser",
@@ -40,7 +41,8 @@
           "action": "read",
           "access": "studio_user",
           "observed": "source_reviewed",
-          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/workflows/page.tsx"
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/workflows/page.tsx#L28-L29",
+          "first_action": "Abre Workflows y revisa los flujos propios o públicos disponibles para tu cuenta."
         }
       ],
       "offers": []
@@ -51,7 +53,7 @@
       "job": "Consultar el avance de trabajos de generación.",
       "audience": "product_users",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/queue/page.tsx",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/components/queue/queue-monitor.tsx#L105-L144",
       "surfaces": [
         {
           "kind": "browser",
@@ -59,7 +61,8 @@
           "action": "read",
           "access": "studio_user",
           "observed": "source_reviewed",
-          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/queue/page.tsx"
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/queue/page.tsx#L13-L22",
+          "first_action": "En Queue, localiza el trabajo y comprueba si sigue en espera, está en ejecución o terminó."
         }
       ],
       "offers": []
@@ -70,7 +73,7 @@
       "job": "Examinar las piezas de la galería del estudio.",
       "audience": "product_users",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/gallery/page.tsx",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/gallery/page.tsx#L38-L50",
       "surfaces": [
         {
           "kind": "browser",
@@ -78,7 +81,9 @@
           "action": "read",
           "access": "studio_user",
           "observed": "source_reviewed",
-          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/studio/src/app/gallery/page.tsx"
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/studio/src/app/gallery/page.tsx#L53-L64",
+          "first_action": "En Gallery, busca entre las piezas de tus trabajos terminados o filtra por tipo de archivo.",
+          "setup": "La galería parte de una consulta limitada a 50 trabajos terminados."
         }
       ],
       "offers": []
@@ -89,7 +94,7 @@
       "job": "Solicitar una generación a partir de una plantilla disponible para la cuenta.",
       "audience": "product_users",
       "lifecycle": "implemented",
-      "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/api/src/ceq_api/routers/templates.py",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/templates.py#L341-L383",
       "surfaces": [
         {
           "kind": "api",
@@ -97,7 +102,57 @@
           "action": "write",
           "access": "authorized_account",
           "observed": "source_reviewed",
-          "evidence_url": "https://github.com/madfam-org/ceq/blob/26916b7370470d9f2ff1c1b30ec072ee7301965b/apps/api/src/ceq_api/routers/templates.py"
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/templates.py#L268-L298",
+          "setup": "Solo para cuentas autorizadas. Se comprueban los permisos y el cupo de trabajos activos. La solicitud puede consumir créditos. La admisión en cola no garantiza la entrega."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "render-formats",
+      "label": "Consultar los formatos de renderizado",
+      "job": "Comprobar el nombre, la versión, el tipo de contenido y la extensión de las plantillas de renderizado antes de elegir una para una integración.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/packages/sdk/src/types.ts#L64-L69",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "GET https://api.ceq.lol/v1/render/templates",
+          "action": "read",
+          "access": "authorized_account",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/render.py#L117-L140",
+          "setup": "Consulta el registro de formatos con acceso autorizado. La lectura no inicia un trabajo."
+        },
+        {
+          "kind": "sdk",
+          "entry": "CeqClient.listTemplates()",
+          "action": "read",
+          "access": "authorized_account",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/packages/sdk/src/client.ts#L126-L129",
+          "setup": "Usa el cliente de @ceq/sdk del repositorio con acceso autorizado al servicio."
+        }
+      ],
+      "offers": []
+    },
+    {
+      "id": "job-outputs",
+      "label": "Consultar los archivos de un trabajo",
+      "job": "Identificar los archivos que ha producido un trabajo propio y revisar sus metadatos disponibles, como tipo y tamaño.",
+      "audience": "product_users",
+      "lifecycle": "implemented",
+      "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/jobs.py#L930-L944",
+      "surfaces": [
+        {
+          "kind": "api",
+          "entry": "GET https://api.ceq.lol/v1/jobs/{job_id}/outputs",
+          "action": "read",
+          "access": "authorized_account",
+          "observed": "source_reviewed",
+          "evidence_url": "https://github.com/madfam-org/ceq/blob/098d27621d989aacd061a58d5497ce5f9d0a2390/apps/api/src/ceq_api/routers/jobs.py#L896-L926",
+          "setup": "Usa el identificador de un trabajo propio ya terminado. La lista refleja solo los archivos generados."
         }
       ],
       "offers": []
