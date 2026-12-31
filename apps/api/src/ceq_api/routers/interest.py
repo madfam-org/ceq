@@ -5,6 +5,10 @@ the studio is in the WTP-discovery phase. Captures email + feature_key (+ an
 optional wishlist) so we can build a warm waitlist before flipping the gate
 to real billing.
 
+The person's number (`janua_user_id`) comes from the verified token when the
+request carries one, and is empty when it does not. A `janua_user_id` in the
+body, which older clients still send, is ignored.
+
 Idempotent on (email, feature_key):
 - New row    -> 201 Created   {status: "registered"}
 - Duplicate  -> 200 OK        {status: "already_registered"}
@@ -29,6 +33,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ceq_api.auth import JanuaUser, get_optional_user
 from ceq_api.config import get_settings
 from ceq_api.db import get_db
 from ceq_api.middleware import limiter
@@ -73,7 +78,6 @@ class InterestRequest(BaseModel):
             "or a small object. Stored as JSONB."
         ),
     )
-    janua_user_id: str | None = Field(default=None, max_length=64)
     source_page: str | None = Field(default=None, max_length=255)
 
     @field_validator("feature_key")
@@ -125,6 +129,7 @@ async def register_interest(
     payload: InterestRequest,
     background_tasks: BackgroundTasks,
     db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[JanuaUser | None, Depends(get_optional_user)],
 ) -> Any:
     """Register interest in a gated feature."""
     settings = get_settings()
@@ -137,7 +142,7 @@ async def register_interest(
     email = payload.email.lower().strip()
     feature_key = payload.feature_key
     wishlist = payload.wishlist
-    janua_user_id = (payload.janua_user_id or "").strip() or None
+    janua_user_id = str(user.id) if user is not None else None
     source_page = (payload.source_page or "").strip() or None
 
     # Look up an existing (email, feature_key) row first — the index makes this cheap.
