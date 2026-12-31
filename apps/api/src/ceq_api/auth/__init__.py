@@ -4,6 +4,8 @@ Two principal shapes reach the routers:
 
 - ``get_current_user`` — a **human** Janua user (authorization_code grant).
   Service credentials are rejected with 403 here.
+- ``get_optional_user`` — the human user when the request carries a verified
+  token, otherwise ``None``. For public endpoints; it never rejects a request.
 - ``get_service_or_user`` — a human user **or** a Janua service principal
   (``client_credentials`` grant, machine-to-machine). Used by the render, jobs
   and template surfaces so batch drivers can run without a browser session.
@@ -23,6 +25,7 @@ from ceq_api.auth.janua import (
     JanuaUser,
     get_brand_kit_sync_principal,
     get_current_user,
+    get_optional_user,
     get_service_or_user,
     get_worker_principal,
     require_admin,
@@ -34,6 +37,7 @@ __all__ = [
     "JanuaUser",
     "get_brand_kit_sync_principal",
     "get_current_user",
+    "get_optional_user",
     "get_service_or_user",
     "get_worker_principal",
     "require_admin",

@@ -111,7 +111,6 @@ export function InterestGate({
   const t = COPY[lang];
   const auth = useAuth();
   const userEmail = auth.user?.email ?? "";
-  const userId = auth.user?.id ?? "";
 
   const [email, setEmail] = useState(userEmail);
   const [wishlist, setWishlist] = useState("");
@@ -144,12 +143,15 @@ export function InterestGate({
     try {
       res = await fetch(`${API_BASE}/v1/interest/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          // The API takes the person's number from this token, not the body.
+          ...(auth.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+        },
         body: JSON.stringify({
           email,
           feature_key: featureKey,
           wishlist: wishlist.trim() || null,
-          janua_user_id: userId || null,
           source_page: sourcePage || null,
         }),
       });

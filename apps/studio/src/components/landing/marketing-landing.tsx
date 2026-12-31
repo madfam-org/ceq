@@ -673,7 +673,7 @@ function InterestCapture({
   tierName: string;
   onClose: () => void;
 }) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, token } = useAuth();
   const [email, setEmail] = useState(user?.email ?? "");
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "ok" | "err">("idle");
@@ -689,13 +689,16 @@ function InterestCapture({
     try {
       const res = await fetch(`${API_BASE}/v1/interest/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          // The API takes the person's number from this token, not the body.
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           feature_key: featureKey,
           email: email.trim(),
           wishlist: note.trim() ? { text: note.trim() } : undefined,
           source_page: "landing_pricing",
-          janua_user_id: isAuthenticated && user?.id ? user.id : undefined,
         }),
       });
       if (!res.ok && res.status !== 200 && res.status !== 201) {

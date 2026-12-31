@@ -664,7 +664,11 @@ itself is still Janua-authenticated in production. Live public checks on
 
 | Method | Endpoint | Auth | Rate limit | Description |
 |--------|----------|------|-----------|-------------|
-| `POST` | `/v1/interest/` | none | 10/hour per IP | Capture email + feature_key (+ optional wishlist) |
+| `POST` | `/v1/interest/` | optional bearer token | 10/hour per IP | Capture email + feature_key (+ optional wishlist) |
+
+The person's number (`janua_user_id`) comes from the verified token. Without a
+valid token the request is still accepted and no number is stored or sent to the
+CRM. A `janua_user_id` in the body is ignored.
 
 Responses:
 - `201 Created` `{"status": "registered"}` — first capture for `(email, feature_key)`

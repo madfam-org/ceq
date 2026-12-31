@@ -977,7 +977,9 @@ Redis list item and marks the job Redis hash with `callback_replayed_at`.
 POST /v1/interest/
 ```
 
-Captures gated feature interest and optional wishlist data.
+Captures gated feature interest and optional wishlist data. No sign-in is
+needed. When the request carries a valid bearer token, the person's number is
+taken from it; a `janua_user_id` in the body is ignored.
 
 **Response (first registration):**
 
