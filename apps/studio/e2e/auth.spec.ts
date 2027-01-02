@@ -34,10 +34,16 @@ test.describe("Studio auth (mocked Janua)", () => {
     page.on("request", (request) => {
       if (new URL(request.url()).pathname === "/api/auth/token") exchanges++;
     });
-    await page.goto("/", { waitUntil: "commit" });
-    await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:5801\/(\?|$)/, {
-      timeout: 15_000,
+    // Next dev can canonicalize the loopback host on the protected redirect.
+    // Require the exact root of the same Studio origin that received the code.
+    const callback = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return request.isNavigationRequest() && url.pathname === "/auth/callback" && url.searchParams.has("code");
     });
+    await page.goto("/", { waitUntil: "commit" });
+    const { origin } = new URL((await callback).url());
+    expect(["http://127.0.0.1:5801", "http://localhost:5801"]).toContain(origin);
+    await expect(page).toHaveURL(origin + "/", { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "Workflows" })).toBeVisible();
     await expect(page.getByText("Signal acquired.")).toBeVisible();
     expect(exchanges).toBe(1);
