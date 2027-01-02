@@ -196,6 +196,16 @@ describe("Return path sanitization", () => {
     );
   });
 
+  it.each([
+    "/templates/..//outside.example/path",
+    `${window.location.origin}//outside.example/path`,
+    "/login?returnTo=%2Flogin",
+    "/auth/callback",
+    "/api/auth/logout",
+  ])("keeps %s out of the post-login destination", (path) => {
+    expect(sanitizeReturnPath(path)).toBe("/");
+  });
+
   it("rejects absolute URLs and returns root", () => {
     expect(sanitizeReturnPath("https://evil.com/")).toBe("/");
   });
