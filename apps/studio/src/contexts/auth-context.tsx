@@ -11,9 +11,11 @@ import {
   useContext,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   type User,
   setAuth,
@@ -35,7 +37,7 @@ interface AuthContextType {
   isLoading: boolean;
   isApiAuthorized: boolean | null;
   token: string | null;
-  login: (returnTo?: string) => void;
+  login: (returnTo?: string, options?: { replace: boolean }) => void;
   logout: () => void;
   refreshToken: () => Promise<void>;
 }
@@ -51,6 +53,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isApiAuthorized, setIsApiAuthorized] = useState<boolean | null>(null);
+  const onCallback = usePathname() === "/auth/callback";
+  const started = useRef(false);
 
   const verifyApiSession = useCallback(async (): Promise<boolean> => {
     let authorized = await probeApiSession();
@@ -72,6 +76,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Initialize auth state from HTTP-only cookie session.
   useEffect(() => {
+    // The callback checks its own newly issued session. Refreshing the
+    // previous one here could race the code exchange for the same cookies.
+    if (onCallback) {
+      started.current = false;
+      return;
+    }
+    if (started.current) return;
+    started.current = true;
     const initAuth = async () => {
       const session = await getSessionAuth();
       if (!session) {
@@ -121,16 +133,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
 
     initAuth();
-  }, [verifyApiSession]);
+  }, [onCallback, verifyApiSession]);
 
   // Login - redirect to Janua
-  const login = useCallback((returnTo?: string) => {
+  const login = useCallback((returnTo?: string, options?: { replace: boolean }) => {
     const loginUrl = getLoginUrl(sanitizeReturnPath(returnTo || window.location.pathname));
-    window.location.href = loginUrl;
+    if (options?.replace) window.location.replace(loginUrl);
+    else window.location.href = loginUrl;
   }, []);
 
   // Logout - clear local state and return to Studio login
   const logout = useCallback(() => {
+    // Keep protected pages from starting sign-in as the session is cleared.
+    setIsLoading(true);
     clearAuth();
     setUser(null);
     setToken(null);
@@ -141,7 +156,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     })
       .catch(() => undefined)
       .finally(() => {
-        window.location.href = getLogoutUrl();
+        window.location.replace(getLogoutUrl());
       });
   }, []);
 

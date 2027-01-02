@@ -6,32 +6,43 @@
  * Redirects to Janua for authentication via OIDC flow.
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { OpeningStudio } from "@/components/opening-studio";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useSearchParams } from "next/navigation";
-import { Terminal, Loader2 } from "lucide-react";
+import { Terminal } from "lucide-react";
 import { sanitizeReturnPath } from "@/lib/auth";
 
 export default function LoginPage() {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { isAuthenticated, isApiAuthorized, isLoading, login } = useAuth();
   const searchParams = useSearchParams();
-  const returnTo = sanitizeReturnPath(searchParams.get("returnTo"));
+  const destination = searchParams.get("returnTo");
+  const returnTo = sanitizeReturnPath(destination);
+  const started = useRef(false);
+  const [stalled, setStalled] = useState(false);
+  // A guarded Studio route carries its local destination. A direct visit
+  // to /login (including after sign-out) stays interactive.
+  const fromStudio = searchParams.size === 1 && destination === returnTo;
+  const pending = !stalled && isApiAuthorized !== false &&
+    (isLoading || isAuthenticated || fromStudio);
 
   useEffect(() => {
-    // If already authenticated, redirect to return destination
-    if (!isLoading && isAuthenticated) {
-      window.location.href = returnTo;
-      return;
+    if (!pending) return;
+    const timer = window.setTimeout(() => setStalled(true), 15_000);
+    if (!isLoading && !started.current) {
+      started.current = true;
+      try {
+        if (isAuthenticated) window.location.replace(returnTo);
+        else login(returnTo, { replace: true });
+      } catch {
+        setStalled(true);
+      }
     }
+    return () => window.clearTimeout(timer);
+  }, [pending, isAuthenticated, isLoading, login, returnTo]);
 
-    // Auto-redirect to Janua login after brief display
-    if (!isLoading && !isAuthenticated) {
-      const timer = setTimeout(() => {
-        login(returnTo);
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [isAuthenticated, isLoading, login, returnTo]);
+  if (pending) return <OpeningStudio />;
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -52,28 +63,28 @@ export default function LoginPage() {
           Reusable ComfyUI workflows, deterministic render APIs,
           cached outputs, and client-safe galleries.
           <br />
-          <span className="text-xs opacity-75">
+          <span className="text-xs">
             Sign in to run the Studio, queue jobs, and preserve every proof.
           </span>
         </p>
 
-        {/* Loading indicator */}
-        <div className="flex items-center gap-2 text-muted-foreground mt-6">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          <span className="text-sm">Initiating secure channel...</span>
-        </div>
+        {(stalled || isApiAuthorized === false) && (
+          <p role="alert" className="mt-6 text-center text-sm text-foreground">
+            Studio could not confirm your session. Please sign in again.
+          </p>
+        )}
 
-        {/* Manual login button (fallback) */}
-        <button
+        <Button
+          variant="outline"
           onClick={() => login(returnTo)}
-          className="mt-8 px-6 py-2 text-sm border border-border rounded hover:bg-accent transition-colors"
+          className="mt-8 min-h-11 border-primary px-6 hover:bg-primary/15 hover:text-foreground"
         >
           Enter CEQ Studio
-        </button>
+        </Button>
       </div>
 
       {/* Footer */}
-      <footer className="border-t border-border px-6 py-6">
+      <footer className="border-t border-border px-4 py-6 text-center">
         <div className="flex flex-col items-center gap-2">
           <p className="text-xs text-muted-foreground">
             &copy; {new Date().getFullYear()} CEQ Studio. By{" "}
@@ -87,14 +98,14 @@ export default function LoginPage() {
             </a>
             .
           </p>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground/70">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-muted-foreground [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
             <a href="https://madfam.io/privacy" className="hover:text-foreground transition-colors">Privacy Policy</a>
-            <span aria-hidden="true">&middot;</span>
+            <span className="hidden sm:inline" aria-hidden="true">&middot;</span>
             <a href="https://madfam.io/terms" className="hover:text-foreground transition-colors">Terms of Service</a>
-            <span aria-hidden="true">&middot;</span>
+            <span className="hidden sm:inline" aria-hidden="true">&middot;</span>
             <a href="https://status.madfam.io" className="hover:text-foreground transition-colors">Status</a>
           </div>
-          <p className="text-xs text-muted-foreground/50">
+          <p className="text-xs text-muted-foreground">
             Authenticated via{" "}
             <span className="font-medium">MADFAM Identity</span>
           </p>

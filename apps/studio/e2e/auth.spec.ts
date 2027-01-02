@@ -11,12 +11,18 @@ test.describe("Studio auth (mocked Janua)", () => {
     await context.clearCookies();
   });
 
-  test("redirects unauthenticated studio routes to login with returnTo", async ({
+  test("starts authorization with the guarded Studio route as the destination", async ({
     page,
   }) => {
-    await page.goto("/workflows");
-    await expect(page).toHaveURL(/\/login\?returnTo=%2Fworkflows/);
-    await expect(page.getByRole("button", { name: "Enter CEQ Studio" })).toBeVisible();
+    await page.route(`${MOCK_JANUA_URL}/api/v1/oauth/authorize**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<main>Sign in</main>" })
+    );
+    await page.goto("/workflows", { waitUntil: "commit" });
+    await expect(page).toHaveURL((url) =>
+      url.origin === MOCK_JANUA_URL &&
+      url.pathname === "/api/v1/oauth/authorize" &&
+      url.searchParams.get("state") === "/workflows"
+    );
   });
 
   test("completes mocked OAuth callback and renders the studio shell", async ({
@@ -24,15 +30,23 @@ test.describe("Studio auth (mocked Janua)", () => {
   }) => {
     await installAuthenticatedShellMocks(page);
 
-    await page.goto("/login?returnTo=%2F");
-    await page.getByRole("button", { name: "Enter CEQ Studio" }).click();
-
-    await expect(page).toHaveURL(/\/auth\/callback/, { timeout: 10_000 });
-    await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:5801\/(\?|$)/, {
-      timeout: 15_000,
+    let exchanges = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/auth/token") exchanges++;
     });
+    // Next dev can canonicalize the loopback host on the protected redirect.
+    // Require the exact root of the same Studio origin that received the code.
+    const callback = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return request.isNavigationRequest() && url.pathname === "/auth/callback" && url.searchParams.has("code");
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    const { origin } = new URL((await callback).url());
+    expect(["http://127.0.0.1:5801", "http://localhost:5801"]).toContain(origin);
+    await expect(page).toHaveURL(origin + "/", { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "Workflows" })).toBeVisible();
     await expect(page.getByText("Signal acquired.")).toBeVisible();
+    expect(exchanges).toBe(1);
 
     const cookies = await page.context().cookies();
     expect(cookies.some((cookie) => cookie.name === ACCESS_COOKIE)).toBe(true);
@@ -57,7 +71,7 @@ test.describe("Studio auth (mocked Janua)", () => {
   test("clears session cookies on logout", async ({ page }) => {
     await installAuthenticatedShellMocks(page);
 
-    await page.goto("/login?returnTo=%2F");
+    await page.goto("/login");
     await page.getByRole("button", { name: "Enter CEQ Studio" }).click();
     await expect(page.getByRole("heading", { name: "Workflows" })).toBeVisible({
       timeout: 15_000,
@@ -67,6 +81,7 @@ test.describe("Studio auth (mocked Janua)", () => {
     await page.getByRole("menuitem", { name: "Sign out" }).click();
 
     await expect(page).toHaveURL(/\/login/, { timeout: 15_000 });
+    await expect(page.getByRole("button", { name: "Enter CEQ Studio" })).toBeVisible();
 
     const session = await page.request.get("/api/auth/session");
     expect(session.status()).toBe(401);

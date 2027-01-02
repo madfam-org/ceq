@@ -78,8 +78,12 @@ export function sanitizeReturnPath(returnTo?: string | null): string {
     }
 
     const path = candidate.pathname || "/";
-    const allowedPath = path.startsWith("/") ? path : `/${path}`;
-    return `${allowedPath}${candidate.search}`;
+    // A same-origin URL can normalize to a path beginning with "//". Used
+    // alone as a browser destination, that would navigate to another host.
+    if (path.startsWith("//") || /^\/(?:login|auth|api\/auth)(?:\/|$)/.test(path)) {
+      return "/";
+    }
+    return `${path}${candidate.search}`;
   } catch {
     return "/";
   }
